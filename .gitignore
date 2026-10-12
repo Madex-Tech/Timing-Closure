@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.env
+.env.*
+!.env.example
+.gli_flow_config
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Monaco editor build inputs and temporary npm data
+editor/node_modules/
+.npm_cache/
+.package_work_*/
+*.log
+
+# OpenROAD / EDA artifacts (do not commit)
+OpenROAD-flow-scripts/
+openroad_*.deb
+gli_flow_runs/
+benchmark_cache/
+dist/
+/build/
+results/
+designs/
+dummy_tests/
+Start_GLI_Timing_Closure.bat
+
+# Large run outputs
+*.gds
+*.def
+*.lef.gz

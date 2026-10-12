@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>GLI-Flow Code Editor</title>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="file-heading">
+      <div class="eyebrow">GLI-FLOW PROJECT FILE</div>
+      <div id="file-name" class="file-name">Loading file…</div>
+      <div id="file-path" class="file-path"></div>
+    </div>
+    <div class="actions">
+      <span id="save-state" class="save-state" data-kind="loading">Connecting…</span>
+      <button id="reload-button" class="button button-secondary" type="button">Reload</button>
+      <button id="save-button" class="button button-primary" type="button" disabled>Save</button>
+    </div>
+  </header>
+  <main id="editor" aria-label="Monaco code editor"></main>
+  <footer class="statusbar">
+    <span id="language-label">Text</span>
+    <span>UTF-8</span>
+    <span>Ctrl+S to save</span>
+  </footer>
+  <script src="/build/app.bundle.js"></script>
+</body>
+</html>

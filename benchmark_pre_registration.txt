@@ -1,0 +1,14 @@
+GLI-FLOW CCR v0.1 BENCHMARK — PRE-REGISTRATION
+Date frozen: 2026-10-04
+Frozen by: Project team
+
+1. Test set size: 50 cases 
+2. Test set composition: 35 synthetic fault-injection cases / 15 natural historical cases
+3. Primary success metric: CCR's top-1 ranked candidate matches the true root cause
+   in >= 80 % of cases
+4. Secondary success metric: the true root cause appears in CCR's top-3 ranked
+   candidates in >= 95 % of cases
+5. Match criterion definition:
+   [x] Exact match — same design object/constraint identifier
+6. Grader: Independent Validation Team
+7. What happens if the primary metric is not met: Diagnose why via evidence trails, revise CCR v0.1 scoring formula with stated reason, and re-run full protocol from a freshly frozen pre-registration.

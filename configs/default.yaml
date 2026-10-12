@@ -1,0 +1,41 @@
+# VLSI Multi-Agent System — Default Configuration
+# Copy this file and modify for your specific design/run.
+
+llm:
+  provider: "aicredits"
+  model: "anthropic/claude-sonnet-4-20250514"
+  temperature: 0.3
+  max_tokens: 4096
+  api_key_env: "AICREDITS_API_KEY"
+  base_url: "https://api.aicredits.in/v1"
+
+design:
+  name: "aes"
+  platform: "sky130hd"
+  orfs_design: "aes"
+  orfs_platform: "sky130hd"
+  # For custom designs, set these instead:
+  # verilog_path: "/path/to/netlist.v"
+  # sdc_path: "/path/to/constraints.sdc"
+
+run:
+  num_variants: 5
+  max_parallel_runs: 3
+  max_iterations: 3
+  target_wns_ps: 0.0
+  target_setup_margin_ps: 50.0
+  weight_timing: 0.40
+  weight_power: 0.25
+  weight_area: 0.20
+  weight_drc: 0.15
+  output_dir: "./results"
+  save_all_runs: true
+
+agents:
+  enable_timing_agent: true
+  enable_power_agent: true
+  enable_congestion_agent: true
+  enable_optimizer: true
+  enable_reviewer: true
+  reviewer_check_categories: 10
+  optimizer_strategy: "pareto_guided"

@@ -1,0 +1,21 @@
+[project]
+name = "vlsi-agents"
+version = "0.1.0"
+description = "AI-driven multi-agent system for VLSI physical design timing closure"
+requires-python = ">=3.10"
+dependencies = [
+    "pyyaml>=6.0",
+    "networkx>=3.0",
+    "numpy>=1.24",
+    "click>=8.0",
+]
+
+[project.optional-dependencies]
+llm = ["openai>=1.30"]
+dev = ["pytest>=7.0", "ruff>=0.4"]
+
+[project.scripts]
+vlsi-agents = "src.cli:main"
+
+[tool.ruff]
+line-length = 100

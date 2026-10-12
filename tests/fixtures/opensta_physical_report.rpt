@@ -1,0 +1,50 @@
+tns max 0.00
+wns max 0.00
+worst slack max 8.81
+--------------------------------------------------------------------------
+finish report_checks -path_delay min
+--------------------------------------------------------------------------
+Startpoint: count[7]$_DFFE_PN0P_
+            (rising edge-triggered flip-flop clocked by core_clock)
+Endpoint: count[7]$_DFFE_PN0P_
+          (rising edge-triggered flip-flop clocked by core_clock)
+Path Group: core_clock
+Path Type: min
+
+Fanout     Cap    Slew   Delay    Time   Description
+----------------------------------------------------------------------------
+                          0.00    0.00   clock core_clock (rise edge)
+     1    0.01    0.00    0.00    0.00 ^ clk (in)
+                  0.00    0.00    0.00 ^ clkbuf_0_clk/A (sky130_fd_sc_hd__clkbuf_8)
+     2    0.01    0.09    0.35    0.58 ^ count[7]$_DFFE_PN0P_/Q (sky130_fd_sc_hd__dfrtp_1)
+                                         net10 (net)
+                  0.09    0.00    0.58 ^ _35_/A (sky130_fd_sc_hd__xor2_1)
+     1    0.00    0.04    0.07    0.65 v count[7]$_DFFE_PN0P_/D (sky130_fd_sc_hd__dfrtp_1)
+                                  0.65   data arrival time
+
+                          0.00    0.00   clock core_clock (rise edge)
+                                  0.18   data required time
+----------------------------------------------------------------------------
+                                  0.47   slack (MET)
+
+==========================================================================
+finish report_checks -path_delay max
+--------------------------------------------------------------------------
+Startpoint: count[2]$_DFFE_PN0P_
+            (rising edge-triggered flip-flop clocked by core_clock)
+Endpoint: count[2]
+          (output port clocked by core_clock)
+Path Group: core_clock
+Path Type: max
+
+Fanout     Cap    Slew   Delay    Time   Description
+----------------------------------------------------------------------------
+                          0.00    0.00   clock core_clock (rise edge)
+     2    0.01    0.09    0.35    0.58 ^ count[2]$_DFFE_PN0P_/Q (sky130_fd_sc_hd__dfrtp_1)
+                                         net5 (net)
+     1    0.00    0.05    0.52    1.19 ^ output5/A (sky130_fd_sc_hd__clkdlybuf4s50_1)
+     1    0.00    0.05    0.00    1.19 ^ count[2] (out)
+                                  1.19   data arrival time
+                                 10.00   data required time
+----------------------------------------------------------------------------
+                                  8.81   slack (MET)
