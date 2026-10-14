@@ -4,9 +4,9 @@ The Windows desktop client is a single-window, project-based RTL-to-GDSII
 workbench. Open an
 RTL project in the left explorer, choose its RTL source directory and SDC,
 configure the run, then review progress, timing graphs, optimization proposals,
-timing evidence, and generated artifacts in the same window. It does not embed
-a code editor. The Python backend and physical design tools run in the default
-WSL distribution; Docker is not used.
+timing evidence, iteration comparisons, and generated artifacts in the same
+window. It does not embed a code editor. The Python backend and physical design
+tools run in the default WSL distribution; Docker is not used.
 
 The main workspace scrolls vertically with the mouse wheel or its scrollbar.
 Long timing details, optimization proposals, logs, and artifact lists have
@@ -75,6 +75,23 @@ multi-corner inputs require at least two named Liberty corner libraries.
   provider, the measured critical-path slack supplied to the targeted LLM step,
   the returned patch count, and the RTL checker outcome. A proposed or accepted
   RTL patch does not count as timing closure until a later physical run passes.
+
+## Compare iterations
+
+Open **Compare iterations** after the backend has loaded its saved run history.
+Select the same physical run on both sides to compare two iterations within
+that run, including its baseline at iteration 0. Select different runs to
+compare jobs that used different user-requested iteration limits. The table
+shows requested limits, iterations attempted and completed, measured WNS/TNS,
+violations, runtime, timing status, applied changes, and the top recorded CCR
+cause. Its change column reports the compared value minus the reference value.
+
+Only saved physical PnR trajectories with measured timing evidence appear in
+this view; simulated estimates and analysis-only runs are excluded. The status
+line flags differences in design, RTL, SDC, or clock hints. When a project SDC
+is supplied, it remains authoritative for physical timing; the CLI clock is an
+analysis hint. Older saved runs that predate the requested-limit field remain
+selectable, but their missing limit is shown as unavailable.
 
 ## WSL setup
 

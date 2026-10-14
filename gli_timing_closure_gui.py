@@ -105,6 +105,194 @@ def _find_number(value: Any, keys: tuple[str, ...]) -> float | None:
     return None
 
 
+def _iteration_comparison_rows(
+    reference_run: dict[str, Any],
+    reference_record: dict[str, Any],
+    compared_run: dict[str, Any],
+    compared_record: dict[str, Any],
+) -> list[tuple[str, str, str, str, str]]:
+    """Format measured iteration and run-budget values for the comparison table."""
+    rows: list[tuple[str, str, str, str, str]] = []
+
+    def add_numeric(
+        label: str,
+        left: Any,
+        right: Any,
+        precision: int,
+        preference: str,
+        unit: str = "",
+        signed: bool = False,
+    ) -> None:
+        valid_left = (
+            isinstance(left, (int, float))
+            and not isinstance(left, bool)
+            and math.isfinite(float(left))
+        )
+        valid_right = (
+            isinstance(right, (int, float))
+            and not isinstance(right, bool)
+            and math.isfinite(float(right))
+        )
+        if precision == 0:
+            left_text = str(int(left)) if valid_left else "—"
+            right_text = str(int(right)) if valid_right else "—"
+        else:
+            number_format = f"{{:{'+' if signed else ''}.{precision}f}}{{}}"
+            left_text = number_format.format(float(left), unit) if valid_left else "—"
+            right_text = number_format.format(float(right), unit) if valid_right else "—"
+        if not (valid_left and valid_right):
+            rows.append((label, left_text, right_text, "—", "Not recorded for both runs"))
+            return
+        delta = float(right) - float(left)
+        delta_text = f"{delta:+.{precision}f}{unit}"
+        if math.isclose(delta, 0.0, abs_tol=10 ** (-precision), rel_tol=0.0):
+            interpretation = "No measured change"
+        elif preference == "higher":
+            interpretation = "Improved" if delta > 0 else "Regressed"
+        elif preference == "lower":
+            interpretation = "Improved" if delta < 0 else "Regressed"
+        else:
+            interpretation = "Compared value is higher" if delta > 0 else "Compared value is lower"
+        rows.append((label, left_text, right_text, delta_text, interpretation))
+
+    add_numeric(
+        "Requested optimization limit",
+        reference_run.get("max_iterations_requested"),
+        compared_run.get("max_iterations_requested"),
+        0,
+        "neutral",
+    )
+    add_numeric(
+        "Optimization iterations attempted",
+        reference_run.get("physical_iterations_attempted"),
+        compared_run.get("physical_iterations_attempted"),
+        0,
+        "neutral",
+    )
+    add_numeric(
+        "Successful optimization iterations",
+        reference_run.get("physical_iterations_completed"),
+        compared_run.get("physical_iterations_completed"),
+        0,
+        "neutral",
+    )
+    add_numeric(
+        "Selected iteration",
+        reference_record.get("iteration"),
+        compared_record.get("iteration"),
+        0,
+        "neutral",
+    )
+    add_numeric(
+        "CLI clock hint",
+        reference_run.get("clock_period_ns"),
+        compared_run.get("clock_period_ns"),
+        3,
+        "neutral",
+        " ns",
+    )
+    add_numeric(
+        "WNS",
+        reference_record.get("wns_ns"),
+        compared_record.get("wns_ns"),
+        3,
+        "higher",
+        " ns",
+        signed=True,
+    )
+    add_numeric(
+        "TNS",
+        reference_record.get("tns_ns"),
+        compared_record.get("tns_ns"),
+        3,
+        "higher",
+        " ns",
+        signed=True,
+    )
+    add_numeric(
+        "Setup violations",
+        reference_record.get("setup_violation_count"),
+        compared_record.get("setup_violation_count"),
+        0,
+        "lower",
+    )
+    add_numeric(
+        "Hold violations",
+        reference_record.get("hold_violation_count"),
+        compared_record.get("hold_violation_count"),
+        0,
+        "lower",
+    )
+    add_numeric(
+        "Total violations",
+        reference_record.get("num_violations"),
+        compared_record.get("num_violations"),
+        0,
+        "lower",
+    )
+    add_numeric(
+        "Runtime",
+        reference_record.get("runtime_s"),
+        compared_record.get("runtime_s"),
+        1,
+        "lower",
+        " s",
+    )
+
+    left_constraints = str(reference_run.get("physical_constraint_source") or "unknown")
+    right_constraints = str(compared_run.get("physical_constraint_source") or "unknown")
+    constraint_note = (
+        "Supplied SDC governs physical timing"
+        if left_constraints == right_constraints == "input_sdc"
+        else "Generated constraints govern physical timing"
+        if left_constraints == right_constraints == "generated_sdc"
+        else "Confirm constraint files before interpreting deltas"
+    )
+    rows.append(("Physical constraint source", left_constraints, right_constraints, "—", constraint_note))
+
+    left_met = reference_record.get("timing_met")
+    right_met = compared_record.get("timing_met")
+
+    def met_text(value: Any) -> str:
+        if value is True:
+            return "MET"
+        if value is False:
+            return "NOT MET"
+        return "—"
+    if left_met is True and right_met is True:
+        met_interpretation = "Met in both iterations"
+    elif left_met is False and right_met is True:
+        met_interpretation = "Compared iteration met timing"
+    elif left_met is True and right_met is False:
+        met_interpretation = "Compared iteration lost timing closure"
+    elif left_met is False and right_met is False:
+        met_interpretation = "Neither iteration met timing"
+    else:
+        met_interpretation = "Timing status not recorded for both"
+    rows.append(("Timing target", met_text(left_met), met_text(right_met), "—", met_interpretation))
+
+    def describe(record: dict[str, Any]) -> str:
+        changes = record.get("changes")
+        if not isinstance(changes, dict) or not changes:
+            return "Baseline"
+        parts = [f"{key}={value}" for key, value in sorted(changes.items())]
+        return "; ".join(parts)
+
+    rows.append(
+        (
+            "Applied changes",
+            describe(reference_record),
+            describe(compared_record),
+            "—",
+            "See selected run evidence",
+        )
+    )
+    left_cause = str(reference_record.get("top_cause") or "—")
+    right_cause = str(compared_record.get("top_cause") or "—")
+    rows.append(("Top CCR cause", left_cause, right_cause, "—", "Ranked evidence for each iteration"))
+    return rows
+
+
 def _report_float(pattern: str, text: str, flags: int = re.IGNORECASE) -> float | None:
     match = re.search(pattern, text, flags)
     if not match:
@@ -250,6 +438,9 @@ class GLITimingClosureApp:
         self._summary: dict[str, Any] = {}
         self._summary_path = ""
         self._artifacts: list[dict[str, str]] = []
+        self._comparison_runs: list[dict[str, Any]] = []
+        self._history_loading = False
+        self._history_loaded = False
         self._main_scroll_update_pending = False
         self._timing_report_text = ""
         self._timing_report_path = ""
@@ -476,6 +667,21 @@ class GLITimingClosureApp:
             "Project.Treeview",
             background=[("selected", "#31516C")],
             foreground=[("selected", "#FFFFFF")],
+        )
+        style.configure(
+            "Comparison.Treeview",
+            background=COLORS["surface"],
+            fieldbackground=COLORS["surface"],
+            foreground=COLORS["text"],
+            bordercolor=COLORS["border"],
+            rowheight=25,
+            font=("Segoe UI", 8),
+        )
+        style.configure(
+            "Comparison.Treeview.Heading",
+            background=COLORS["neutral_bg"],
+            foreground=COLORS["text"],
+            font=("Segoe UI Semibold", 8),
         )
 
     def _build_layout(self) -> None:
@@ -851,10 +1057,12 @@ class GLITimingClosureApp:
         result_tab = ttk.Frame(self.notebook, style="Card.TFrame")
         graph_tab = ttk.Frame(self.notebook, style="Card.TFrame")
         optimization_tab = ttk.Frame(self.notebook, style="Card.TFrame")
+        comparison_tab = ttk.Frame(self.notebook, style="Card.TFrame")
         files_tab = ttk.Frame(self.notebook, style="Card.TFrame")
         self.notebook.add(log_tab, text="Run log")
         self.notebook.add(result_tab, text="Timing detail")
         self.notebook.add(graph_tab, text="Timing graphs")
+        self.notebook.add(comparison_tab, text="Compare iterations")
         self.optimization_tab = optimization_tab
         self.notebook.add(optimization_tab, text="AI and optimization")
         physical_feedback_tab = ttk.Frame(self.notebook, style="Card.TFrame")
@@ -956,12 +1164,125 @@ class GLITimingClosureApp:
         seg_ccr_scroll = ttk.Scrollbar(feedback_evidence_tab, orient="vertical", command=self.seg_ccr_text.yview)
         seg_ccr_scroll.pack(side="right", fill="y", padx=(0, 10), pady=10)
         self.seg_ccr_text.configure(yscrollcommand=seg_ccr_scroll.set)
+
+        comparison_tab.columnconfigure(0, weight=1)
+        comparison_tab.rowconfigure(3, weight=1)
+        comparison_header = ttk.Frame(comparison_tab, style="Card.TFrame")
+        comparison_header.grid(row=0, column=0, sticky="ew", padx=13, pady=(11, 6))
+        ttk.Label(
+            comparison_header,
+            text="Compare measured PnR iterations",
+            style="Section.TLabel",
+        ).pack(side="left")
+        self.iteration_history_button = ttk.Button(
+            comparison_header,
+            text="Refresh saved runs",
+            command=lambda: self.load_iteration_history(force=True),
+            state="disabled",
+        )
+        self.iteration_history_button.pack(side="right")
+
+        comparison_selectors = ttk.Frame(comparison_tab, style="Card.TFrame")
+        comparison_selectors.grid(row=1, column=0, sticky="ew", padx=10, pady=(0, 6))
+        comparison_selectors.columnconfigure(0, weight=1, uniform="comparison")
+        comparison_selectors.columnconfigure(1, weight=1, uniform="comparison")
+        self.comparison_run_combos: dict[str, ttk.Combobox] = {}
+        self.comparison_iteration_combos: dict[str, ttk.Combobox] = {}
+        for column, side, heading in (
+            (0, "reference", "Reference run and iteration"),
+            (1, "compared", "Compared run and iteration"),
+        ):
+            selector = ttk.Frame(comparison_selectors, style="Card.TFrame", padding=(7, 4))
+            selector.grid(row=0, column=column, sticky="ew", padx=4)
+            selector.columnconfigure(1, weight=1)
+            ttk.Label(selector, text=heading, style="Card.TLabel").grid(
+                row=0, column=0, columnspan=2, sticky="w", pady=(0, 4)
+            )
+            ttk.Label(selector, text="Saved run", style="CardMuted.TLabel").grid(
+                row=1, column=0, sticky="w", padx=(0, 8), pady=2
+            )
+            run_combo = ttk.Combobox(selector, state="readonly", width=42)
+            run_combo.grid(row=1, column=1, sticky="ew", pady=2)
+            run_combo.bind(
+                "<<ComboboxSelected>>",
+                lambda _event, selected_side=side: self._on_comparison_run_selected(selected_side),
+            )
+            self.comparison_run_combos[side] = run_combo
+            ttk.Label(selector, text="Iteration", style="CardMuted.TLabel").grid(
+                row=2, column=0, sticky="w", padx=(0, 8), pady=2
+            )
+            iteration_combo = ttk.Combobox(selector, state="readonly", width=42)
+            iteration_combo.grid(row=2, column=1, sticky="ew", pady=2)
+            iteration_combo.bind("<<ComboboxSelected>>", lambda _event: self._render_iteration_comparison())
+            self.comparison_iteration_combos[side] = iteration_combo
+
+        self.iteration_comparison_status = ttk.Label(
+            comparison_tab,
+            text="Refresh saved runs to compare iteration limits and measured results. Select the same run on both sides to compare iterations within one run.",
+            style="CardMuted.TLabel",
+            wraplength=1100,
+            justify="left",
+        )
+        self.iteration_comparison_status.grid(row=2, column=0, sticky="ew", padx=14, pady=(2, 6))
+        compare_table_host = ttk.Frame(comparison_tab, style="Card.TFrame")
+        compare_table_host.grid(row=3, column=0, sticky="nsew", padx=10, pady=(0, 4))
+        compare_table_host.columnconfigure(0, weight=1)
+        compare_table_host.rowconfigure(0, weight=1)
+        compare_columns = ("metric", "reference", "compared", "delta", "interpretation")
+        self.iteration_comparison_table = ttk.Treeview(
+            compare_table_host,
+            columns=compare_columns,
+            show="headings",
+            height=11,
+            style="Comparison.Treeview",
+            selectmode="none",
+        )
+        for column, title, width in (
+            ("metric", "Metric", 190),
+            ("reference", "Reference", 200),
+            ("compared", "Compared", 200),
+            ("delta", "Change", 115),
+            ("interpretation", "Interpretation", 280),
+        ):
+            self.iteration_comparison_table.heading(column, text=title, anchor="w")
+            self.iteration_comparison_table.column(column, width=width, minwidth=90, anchor="w", stretch=True)
+        self.iteration_comparison_table.grid(row=0, column=0, sticky="nsew")
+        compare_vertical = ttk.Scrollbar(
+            compare_table_host, orient="vertical", command=self.iteration_comparison_table.yview
+        )
+        compare_vertical.grid(row=0, column=1, sticky="ns")
+        compare_horizontal = ttk.Scrollbar(
+            compare_table_host, orient="horizontal", command=self.iteration_comparison_table.xview
+        )
+        compare_horizontal.grid(row=1, column=0, sticky="ew")
+        self.iteration_comparison_table.configure(
+            yscrollcommand=compare_vertical.set,
+            xscrollcommand=compare_horizontal.set,
+        )
+        ttk.Label(
+            comparison_tab,
+            text=(
+                "Only measured physical iterations are compared. The baseline is iteration 0; requested limits count "
+                "optimization iterations after the baseline. A supplied SDC governs physical timing; the CLI clock "
+                "value is shown as a hint."
+            ),
+            style="CardMuted.TLabel",
+            wraplength=1100,
+        ).grid(row=4, column=0, sticky="ew", padx=14, pady=(2, 9))
         self.notebook.add(files_tab, text="Output files")
 
         # Keep every page's requested viewport identical. Without this, the
         # Windows theme can resize the notebook when a tab with a shorter
         # requested content height is selected.
-        for page in (log_tab, result_tab, graph_tab, optimization_tab, physical_feedback_tab, files_tab):
+        for page in (
+            log_tab,
+            result_tab,
+            graph_tab,
+            optimization_tab,
+            comparison_tab,
+            physical_feedback_tab,
+            files_tab,
+        ):
             page.configure(height=560)
             page.pack_propagate(False)
             page.grid_propagate(False)
@@ -1825,6 +2146,9 @@ class GLITimingClosureApp:
             self._linux_root = str(event.get("path", ""))
             self._wsl = str(event.get("wsl", self._wsl or ""))
             self._set_status("wsl", "WSL available", "positive")
+            self.iteration_history_button.configure(state="normal")
+            if not self._history_loaded:
+                self.load_iteration_history()
         elif kind == "probe":
             self._probe = event
             self.refresh_button.configure(state="normal")
@@ -1888,6 +2212,8 @@ class GLITimingClosureApp:
                 )
                 tone = "muted"
             self.backend_note.configure(text=note, foreground=COLORS[tone])
+            if self._wsl and self._linux_root and not self._history_loaded:
+                self.load_iteration_history()
         elif kind == "probe_error":
             self._probe = {}
             self._wsl = None
@@ -1901,6 +2227,7 @@ class GLITimingClosureApp:
                 text="LLM status is unknown until WSL is available. Configure a key here; it will be read by the WSL backend."
             )
             self.setup_button.configure(state="disabled")
+            self.iteration_history_button.configure(state="disabled")
             self.backend_note.configure(
                 text=(
                     f"WSL preflight failed: {event.get('message', 'WSL is unavailable')}. "
@@ -1930,11 +2257,170 @@ class GLITimingClosureApp:
             self._timing_report_text = str(event.get("timing_report_text", ""))
             self._timing_report_path = str(event.get("timing_report_path", ""))
             self._render_summary()
+        elif kind == "comparison_history":
+            self._history_loading = False
+            self._history_loaded = True
+            self._comparison_runs = [
+                run for run in event.get("runs", []) if isinstance(run, dict)
+            ]
+            self._populate_iteration_run_selectors()
+            self.iteration_history_button.configure(state="normal" if self._wsl else "disabled")
+            self._update_run_button()
         elif kind == "process_exit":
-            self._finish_job(job_kind, int(event.get("returncode", 1)))
+            returncode = int(event.get("returncode", 1))
+            if job_kind == "history" and returncode != 0 and self._history_loading:
+                self._history_loading = False
+                self.iteration_history_button.configure(state="normal" if self._wsl else "disabled")
+                self.iteration_comparison_status.configure(
+                    text="Could not load saved run summaries. Check WSL access, then refresh saved runs."
+                )
+                self._update_run_button()
+            self._finish_job(job_kind, returncode)
+            if job_kind == "run" and returncode == 0:
+                self.load_iteration_history(force=True)
         elif kind == "job_error":
             self._append_log(f"ERROR: {event.get('message', 'Backend command failed')}")
+            if job_kind == "history":
+                self._history_loading = False
+                self.iteration_history_button.configure(state="normal" if self._wsl else "disabled")
+                self.iteration_comparison_status.configure(
+                    text="Could not load saved run summaries. Check WSL access, then refresh saved runs."
+                )
+                self._update_run_button()
             self._finish_job(job_kind, 1)
+
+    def load_iteration_history(self, force: bool = False) -> None:
+        if self._history_loading or (self._history_loaded and not force):
+            return
+        if not self._wsl or not self._linux_root:
+            self.iteration_comparison_status.configure(
+                text="WSL is unavailable. Refresh backend status before loading saved physical runs."
+            )
+            return
+        self._history_loading = True
+        self.iteration_history_button.configure(state="disabled")
+        self.iteration_comparison_status.configure(text="Loading saved measured physical runs from the project…")
+        self._update_run_button()
+        threading.Thread(
+            target=self._job_worker,
+            args=("history", [], "history"),
+            daemon=True,
+        ).start()
+
+    def _populate_iteration_run_selectors(self) -> None:
+        labels = [str(run.get("label") or f"Saved run {index + 1}") for index, run in enumerate(self._comparison_runs)]
+        for side, combo in self.comparison_run_combos.items():
+            combo.configure(values=labels)
+            if labels:
+                selected = 1 if side == "reference" and len(labels) > 1 else 0
+                combo.current(selected)
+            else:
+                combo.set("")
+            self._populate_comparison_iteration_selector(side)
+        self._render_iteration_comparison()
+
+    def _on_comparison_run_selected(self, side: str) -> None:
+        self._populate_comparison_iteration_selector(side)
+        self._render_iteration_comparison()
+
+    def _populate_comparison_iteration_selector(self, side: str) -> None:
+        run_combo = self.comparison_run_combos.get(side)
+        iteration_combo = self.comparison_iteration_combos.get(side)
+        if run_combo is None or iteration_combo is None:
+            return
+        run_index = run_combo.current()
+        if not 0 <= run_index < len(self._comparison_runs):
+            iteration_combo.configure(values=())
+            iteration_combo.set("")
+            return
+        trajectory = self._comparison_runs[run_index].get("trajectory")
+        trajectory = trajectory if isinstance(trajectory, list) else []
+        labels = []
+        for item in trajectory:
+            if not isinstance(item, dict):
+                continue
+            iteration = item.get("iteration")
+            wns = item.get("wns_ns")
+            status = "MET" if item.get("timing_met") is True else "NOT MET" if item.get("timing_met") is False else "STATUS UNKNOWN"
+            wns_text = f"{float(wns):+.3f} ns" if isinstance(wns, (int, float)) and math.isfinite(float(wns)) else "WNS unavailable"
+            labels.append(f"Iteration {iteration} · {wns_text} · {status}")
+        iteration_combo.configure(values=labels)
+        if labels:
+            iteration_index = 0 if side == "reference" else len(labels) - 1
+            iteration_combo.current(iteration_index)
+        else:
+            iteration_combo.set("")
+
+    def _render_iteration_comparison(self) -> None:
+        table = getattr(self, "iteration_comparison_table", None)
+        if table is None:
+            return
+        for item in table.get_children():
+            table.delete(item)
+        if not self._comparison_runs:
+            self.iteration_comparison_status.configure(
+                text="No saved physical PnR summaries are available. Complete a physical run, then compare selected iterations or run limits here."
+            )
+            return
+
+        selected: dict[str, tuple[dict[str, Any], dict[str, Any]] | None] = {}
+        for side in ("reference", "compared"):
+            run_index = self.comparison_run_combos[side].current()
+            run = self._comparison_runs[run_index] if 0 <= run_index < len(self._comparison_runs) else None
+            if run is None:
+                selected[side] = None
+                continue
+            trajectory = run.get("trajectory")
+            trajectory = trajectory if isinstance(trajectory, list) else []
+            iteration_index = self.comparison_iteration_combos[side].current()
+            record = trajectory[iteration_index] if 0 <= iteration_index < len(trajectory) else None
+            selected[side] = (run, record) if isinstance(record, dict) else None
+
+        reference = selected.get("reference")
+        compared = selected.get("compared")
+        if reference is None or compared is None:
+            self.iteration_comparison_status.configure(
+                text="Choose a saved run and a measured iteration on each side to populate the comparison."
+            )
+            return
+        reference_run, reference_record = reference
+        compared_run, compared_record = compared
+        rows = _iteration_comparison_rows(
+            reference_run, reference_record, compared_run, compared_record
+        )
+        for row in rows:
+            table.insert("", "end", values=row)
+
+        warnings: list[str] = []
+        if reference_run.get("design") != compared_run.get("design"):
+            warnings.append("design names differ")
+        left_rtl = reference_run.get("rtl_signature")
+        right_rtl = compared_run.get("rtl_signature")
+        if left_rtl and right_rtl and left_rtl != right_rtl:
+            warnings.append("RTL inputs differ")
+        left_sdc = reference_run.get("sdc_signature")
+        right_sdc = compared_run.get("sdc_signature")
+        if left_sdc and right_sdc and left_sdc != right_sdc:
+            warnings.append("SDC contents differ")
+        left_clock = reference_run.get("clock_period_ns")
+        right_clock = compared_run.get("clock_period_ns")
+        if (
+            isinstance(left_clock, (int, float))
+            and isinstance(right_clock, (int, float))
+            and not math.isclose(float(left_clock), float(right_clock), rel_tol=1e-6, abs_tol=1e-9)
+        ):
+            warnings.append("CLI clock hints differ")
+        if reference_run.get("physical_constraint_source") != compared_run.get("physical_constraint_source"):
+            warnings.append("physical constraint sources differ")
+        status = (
+            f"Reference: {reference_run.get('label', 'run')}  |  "
+            f"Compared: {compared_run.get('label', 'run')}"
+        )
+        if warnings:
+            status += "  |  Comparison conditions differ: " + ", ".join(warnings) + ". Interpret deltas with care."
+        else:
+            status += "  |  Design inputs and timing conditions match or are not fully recorded."
+        self.iteration_comparison_status.configure(text=status)
 
     def _set_status(self, key: str, text: str, tone: str) -> None:
         card = self.status_cards.get(key)
@@ -1955,7 +2441,14 @@ class GLITimingClosureApp:
         )
         ready = backend_ready and bool(self._wsl and self._linux_root)
         self.run_button.configure(
-            state="normal" if ready and not self._job_running and not self._project_scanning else "disabled"
+            state=(
+                "normal"
+                if ready
+                and not self._job_running
+                and not self._project_scanning
+                and not getattr(self, "_history_loading", False)
+                else "disabled"
+            )
         )
 
     def _set_run_status(self, text: str, tone: str = "neutral") -> None:
@@ -2370,6 +2863,7 @@ class GLITimingClosureApp:
             self.folder_button,
             self.sample_button,
             self.fail_sample_button,
+            self.iteration_history_button,
             self.sdc_entry,
             self.sdc_browse_button,
             self.advanced_toggle,
@@ -2393,6 +2887,9 @@ class GLITimingClosureApp:
         self.stop_button.configure(state="disabled")
         self.progress.stop()
         self._set_workspace_controls_enabled(True)
+        self.iteration_history_button.configure(
+            state="normal" if self._wsl and self._linux_root and not self._history_loading else "disabled"
+        )
         self.refresh_button.configure(state="normal")
         dependencies_ready = bool(self._probe.get("python_ready"))
         self._update_run_button()

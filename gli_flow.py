@@ -2592,6 +2592,7 @@ def run_rtl_mode(
         } if source_sdc_text is not None else None),
         "clock_period_ns": best_real_clock_period_ns if orfs_ready and real_trajectory else clock_period_ns,
         "requested_clock_period_ns": requested_clock_period_ns if "requested_clock_period_ns" in dir() else clock_period_ns,
+        "max_iterations_requested": max_iterations,
         "analysis_wns_ns": analysis.critical_paths.wns_ns if analysis.critical_paths else None,
         "analysis": analysis.to_dict(),
         "optimization_plan": plan.to_dict(),

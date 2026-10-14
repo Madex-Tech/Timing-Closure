@@ -7,12 +7,14 @@ start before the project's WSL dependencies have been installed.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import shutil
 import signal
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -350,6 +352,161 @@ def _summary_candidates() -> list[Path]:
     return candidates
 
 
+def _comparison_run_history() -> list[dict[str, Any]]:
+    """Load compact comparison data from persisted, measured physical runs."""
+    def modified_time(path: Path) -> float:
+        try:
+            return path.stat().st_mtime
+        except OSError:
+            return 0.0
+
+    candidates = sorted(
+        _summary_candidates(),
+        key=modified_time,
+        reverse=True,
+    )[:400]
+    runs_by_signature: dict[tuple[Any, ...], tuple[int, dict[str, Any]]] = {}
+    for path in candidates:
+        try:
+            summary = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(summary, dict):
+            continue
+        raw_trajectory = summary.get("real_trajectory")
+        if not summary.get("physical_pnr_completed") or not isinstance(raw_trajectory, list):
+            continue
+
+        trajectory: list[dict[str, Any]] = []
+        for raw_record in raw_trajectory:
+            if not isinstance(raw_record, dict):
+                continue
+            wns = raw_record.get("wns_ns")
+            tns = raw_record.get("tns_ns")
+            if (
+                not isinstance(wns, (int, float)) or isinstance(wns, bool)
+                or not isinstance(tns, (int, float)) or isinstance(tns, bool)
+                or not math.isfinite(float(wns))
+                or not math.isfinite(float(tns))
+            ):
+                continue
+            feedback = raw_record.get("seg_ccr")
+            feedback = feedback if isinstance(feedback, dict) else {}
+            ccr = feedback.get("ccr")
+            ccr = ccr if isinstance(ccr, dict) else {}
+            causes = ccr.get("causal_edges")
+            causes = causes if isinstance(causes, list) else []
+            top_cause = causes[0] if causes and isinstance(causes[0], dict) else {}
+            trajectory.append({
+                "iteration": raw_record.get("iteration"),
+                "wns_ns": float(wns),
+                "tns_ns": float(tns),
+                "num_violations": raw_record.get("num_violations"),
+                "setup_violation_count": raw_record.get("setup_violation_count"),
+                "hold_violation_count": raw_record.get("hold_violation_count"),
+                "timing_met": raw_record.get("timing_met"),
+                "runtime_s": raw_record.get("runtime_s"),
+                "changes": raw_record.get("changes") if isinstance(raw_record.get("changes"), dict) else {},
+                "reported_setup_path_count": feedback.get("reported_setup_path_count"),
+                "top_cause": str(top_cause.get("cause") or ""),
+            })
+        if not trajectory:
+            continue
+
+        version = summary.get("version")
+        max_iterations = summary.get("max_iterations_requested")
+        history = summary.get("physical_feedback_history")
+        history = history if isinstance(history, list) else []
+        attempted_iterations = sorted({
+            record.get("iteration")
+            for record in history
+            if isinstance(record, dict)
+            and isinstance(record.get("iteration"), int)
+            and not isinstance(record.get("iteration"), bool)
+            and record.get("iteration", 0) > 0
+        })
+        rtl_inputs = summary.get("rtl_inputs")
+        rtl_signature = sorted(
+            (str(item.get("path") or ""), str(item.get("sha256") or ""))
+            for item in rtl_inputs
+            if isinstance(item, dict)
+        ) if isinstance(rtl_inputs, list) else []
+        sdc = summary.get("input_sdc")
+        sdc_signature = str(
+            (sdc.get("staged_sha256") or sdc.get("sha256"))
+            if isinstance(sdc, dict) else ""
+        )
+        clock_period = summary.get("requested_clock_period_ns", summary.get("clock_period_ns"))
+        try:
+            modified = path.stat().st_mtime
+        except OSError:
+            modified = 0.0
+        created = (
+            datetime.fromtimestamp(modified, tz=timezone.utc)
+            .astimezone()
+            .strftime("%Y-%m-%d %H:%M")
+            if modified
+            else "time unavailable"
+        )
+        design = str(summary.get("design") or "Unknown design")
+        label = (
+            f"{design} · v{version if version is not None else '?'} · "
+            f"limit {max_iterations if isinstance(max_iterations, int) and not isinstance(max_iterations, bool) else '?'} · {created}"
+        )
+        completed_iterations = {
+            item.get("iteration")
+            for item in trajectory
+            if isinstance(item.get("iteration"), int)
+            and not isinstance(item.get("iteration"), bool)
+            and item.get("iteration", 0) > 0
+        }
+        run = {
+            "id": str(path.resolve()),
+            "summary_path": str(path.resolve()),
+            "label": label,
+            "design": design,
+            "version": version,
+            "created_at": modified,
+            "max_iterations_requested": (
+                max_iterations
+                if isinstance(max_iterations, int) and not isinstance(max_iterations, bool)
+                else None
+            ),
+            "physical_iterations_attempted": len(attempted_iterations) if history else None,
+            "physical_iterations_completed": len(completed_iterations),
+            "clock_period_ns": (
+                float(clock_period)
+                if isinstance(clock_period, (int, float))
+                and not isinstance(clock_period, bool)
+                and math.isfinite(float(clock_period))
+                else None
+            ),
+            "physical_constraint_source": str(summary.get("physical_constraint_source") or "unknown"),
+            "sdc_signature": sdc_signature,
+            "rtl_signature": rtl_signature,
+            "trajectory": trajectory,
+        }
+        signature = (
+            str(summary.get("mode") or ""), design, version, max_iterations,
+            tuple((item.get("iteration"), item["wns_ns"], item["tns_ns"]) for item in trajectory),
+        )
+        # The latest design summary and its versioned copy represent one run.
+        # Keep the versioned file because it remains available after later runs.
+        preference = 1 if path.parent.name == "results" else 0
+        previous = runs_by_signature.get(signature)
+        if previous is None or preference > previous[0]:
+            runs_by_signature[signature] = (preference, run)
+
+    runs = [entry[1] for entry in runs_by_signature.values()]
+    runs.sort(key=lambda run: float(run.get("created_at") or 0), reverse=True)
+    return runs[:50]
+
+
+def _history() -> int:
+    emit("comparison_history", runs=_comparison_run_history())
+    return 0
+
+
 def _summary_mtimes() -> dict[str, tuple[int, int]]:
     result: dict[str, tuple[int, int]] = {}
     for path in _summary_candidates():
@@ -522,8 +679,10 @@ def main() -> int:
         return _run(args)
     if command == "setup":
         return _setup()
+    if command == "history":
+        return _history()
 
-    emit("error", message="Expected one of: probe, run, setup.")
+    emit("error", message="Expected one of: probe, run, setup, history.")
     return 2
 
 
