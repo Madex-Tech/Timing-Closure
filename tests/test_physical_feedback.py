@@ -47,7 +47,16 @@ def test_physical_feedback_builds_detailed_setup_seg_and_compares_successive_run
     assert baseline.summary["status"] == "seg_built"
     assert baseline.summary["reported_setup_path_count"] == 1
     assert baseline.summary["detail"] == ""
+    path_graph = baseline.summary["seg_path_graph"]
+    assert path_graph["source"] == "count[2]$_DFFE_PN0P_"
+    assert path_graph["endpoint"] == "count[2]"
+    assert path_graph["cell_count"] == 2
+    assert [cell["order"] for cell in path_graph["cells"]] == [0, 1]
+    assert path_graph["traversal_edge_count"] == 2
     assert current.summary["status"] == "seg_built"
     assert current.summary["reported_setup_path_count"] == 1
     assert current.diff is not None
     assert current.ccr is not None
+    causes = current.summary["ccr"]["causal_edges"]
+    assert causes
+    assert all({"rank", "cause", "score", "evidence"} <= cause.keys() for cause in causes)

@@ -859,8 +859,90 @@ class GLITimingClosureApp:
         self.notebook.add(optimization_tab, text="AI and optimization")
         physical_feedback_tab = ttk.Frame(self.notebook, style="Card.TFrame")
         self.notebook.add(physical_feedback_tab, text="SEG / CCR")
+        physical_feedback_tab.columnconfigure(0, weight=1)
+        physical_feedback_tab.rowconfigure(1, weight=1)
+        feedback_header = ttk.Frame(physical_feedback_tab, style="Card.TFrame")
+        feedback_header.grid(row=0, column=0, sticky="ew", padx=12, pady=(10, 4))
+        ttk.Label(
+            feedback_header,
+            text="Physical feedback iteration",
+            style="Section.TLabel",
+        ).pack(side="left")
+        self.seg_iteration_var = tk.StringVar(value="No physical iterations")
+        self.seg_iteration_picker = ttk.Combobox(
+            feedback_header,
+            textvariable=self.seg_iteration_var,
+            state="readonly",
+            width=22,
+            values=("No physical iterations",),
+        )
+        self.seg_iteration_picker.pack(side="right")
+        self.seg_iteration_picker.bind("<<ComboboxSelected>>", self._on_seg_iteration_selected)
+
+        self.feedback_notebook = ttk.Notebook(physical_feedback_tab)
+        self.feedback_notebook.grid(row=1, column=0, sticky="nsew", padx=8, pady=(0, 8))
+        feedback_graphs_tab = ttk.Frame(self.feedback_notebook, style="Card.TFrame")
+        feedback_evidence_tab = ttk.Frame(self.feedback_notebook, style="Card.TFrame")
+        self.feedback_notebook.add(feedback_graphs_tab, text="Graphs")
+        self.feedback_notebook.add(feedback_evidence_tab, text="Run evidence")
+
+        feedback_graphs_tab.columnconfigure(0, weight=1)
+        feedback_graphs_tab.rowconfigure(1, weight=3)
+        feedback_graphs_tab.rowconfigure(4, weight=2)
+        ttk.Label(feedback_graphs_tab, text="SEG · worst reported setup path", style="Section.TLabel").grid(
+            row=0, column=0, sticky="w", padx=12, pady=(9, 3)
+        )
+        self.seg_graph_caption = ttk.Label(
+            feedback_graphs_tab,
+            text="A physical run with a detailed OpenSTA setup path will populate this graph.",
+            style="CardMuted.TLabel",
+            wraplength=1100,
+        )
+        self.seg_graph_caption.grid(row=2, column=0, sticky="ew", padx=12, pady=(2, 8))
+        seg_graph_host = ttk.Frame(feedback_graphs_tab, style="Card.TFrame")
+        seg_graph_host.grid(row=1, column=0, sticky="nsew", padx=9)
+        seg_graph_host.columnconfigure(0, weight=1)
+        seg_graph_host.rowconfigure(0, weight=1)
+        self.seg_graph_canvas = tk.Canvas(
+            seg_graph_host,
+            height=220,
+            background=COLORS["surface"],
+            highlightthickness=0,
+        )
+        self.seg_graph_canvas.grid(row=0, column=0, sticky="nsew")
+        seg_graph_scroll = ttk.Scrollbar(seg_graph_host, orient="horizontal", command=self.seg_graph_canvas.xview)
+        seg_graph_scroll.grid(row=1, column=0, sticky="ew")
+        self.seg_graph_canvas.configure(xscrollcommand=seg_graph_scroll.set)
+        self.seg_graph_canvas.bind("<Configure>", lambda _event: self._draw_seg_ccr_graphs())
+
+        ttk.Label(feedback_graphs_tab, text="CCR · ranked causal evidence", style="Section.TLabel").grid(
+            row=3, column=0, sticky="w", padx=12, pady=(1, 3)
+        )
+        ccr_graph_host = ttk.Frame(feedback_graphs_tab, style="Card.TFrame")
+        ccr_graph_host.grid(row=4, column=0, sticky="nsew", padx=9, pady=(0, 4))
+        ccr_graph_host.columnconfigure(0, weight=1)
+        ccr_graph_host.rowconfigure(0, weight=1)
+        self.ccr_graph_canvas = tk.Canvas(
+            ccr_graph_host,
+            height=165,
+            background=COLORS["surface"],
+            highlightthickness=0,
+        )
+        self.ccr_graph_canvas.grid(row=0, column=0, sticky="nsew")
+        ccr_graph_scroll = ttk.Scrollbar(ccr_graph_host, orient="vertical", command=self.ccr_graph_canvas.yview)
+        ccr_graph_scroll.grid(row=0, column=1, sticky="ns")
+        self.ccr_graph_canvas.configure(yscrollcommand=ccr_graph_scroll.set)
+        self.ccr_graph_canvas.bind("<Configure>", lambda _event: self._draw_seg_ccr_graphs())
+        self.ccr_graph_caption = ttk.Label(
+            feedback_graphs_tab,
+            text="Cause scores rank evidence strength; they are not probabilities.",
+            style="CardMuted.TLabel",
+            wraplength=1100,
+        )
+        self.ccr_graph_caption.grid(row=5, column=0, sticky="ew", padx=12, pady=(0, 7))
+
         self.seg_ccr_text = tk.Text(
-            physical_feedback_tab,
+            feedback_evidence_tab,
             background=COLORS["surface"],
             foreground=COLORS["text"],
             relief="flat",
@@ -871,7 +953,7 @@ class GLITimingClosureApp:
             state="disabled",
         )
         self.seg_ccr_text.pack(side="left", fill="both", expand=True, padx=(10, 0), pady=10)
-        seg_ccr_scroll = ttk.Scrollbar(physical_feedback_tab, orient="vertical", command=self.seg_ccr_text.yview)
+        seg_ccr_scroll = ttk.Scrollbar(feedback_evidence_tab, orient="vertical", command=self.seg_ccr_text.yview)
         seg_ccr_scroll.pack(side="right", fill="y", padx=(0, 10), pady=10)
         self.seg_ccr_text.configure(yscrollcommand=seg_ccr_scroll.set)
         self.notebook.add(files_tab, text="Output files")
@@ -3026,6 +3108,19 @@ class GLITimingClosureApp:
                 item.get("seg_ccr") for item in trajectory
                 if isinstance(item, dict) and isinstance(item.get("seg_ccr"), dict)
             ]
+        records = [record for record in history if isinstance(record, dict)]
+        self._physical_feedback_records = records
+        picker = getattr(self, "seg_iteration_picker", None)
+        if picker is not None:
+            labels = [
+                f"Iteration {record.get('iteration', index)} · "
+                f"{str(record.get('status') or 'status').replace('_', ' ')}"
+                for index, record in enumerate(records)
+            ]
+            picker.configure(values=labels or ("No physical iterations",))
+            selected_index = len(records) - 1
+            self._selected_physical_feedback_index = selected_index
+            self.seg_iteration_var.set(labels[selected_index] if labels else "No physical iterations")
 
         lines: list[str] = []
         if not history:
@@ -3113,6 +3208,228 @@ class GLITimingClosureApp:
         text_widget.delete("1.0", "end")
         text_widget.insert("end", "\n".join(lines).rstrip())
         text_widget.configure(state="disabled")
+        self._draw_seg_ccr_graphs()
+
+    def _on_seg_iteration_selected(self, _event=None) -> None:
+        picker = getattr(self, "seg_iteration_picker", None)
+        if picker is None:
+            return
+        selected = picker.current()
+        records = getattr(self, "_physical_feedback_records", [])
+        if 0 <= selected < len(records):
+            self._selected_physical_feedback_index = selected
+            self._draw_seg_ccr_graphs()
+
+    def _draw_seg_ccr_graphs(self) -> None:
+        records = getattr(self, "_physical_feedback_records", [])
+        index = getattr(self, "_selected_physical_feedback_index", -1)
+        record = records[index] if 0 <= index < len(records) else {}
+        self._draw_seg_path_graph(record)
+        self._draw_ccr_cause_graph(record)
+
+    @staticmethod
+    def _draw_feedback_empty(canvas, message: str, detail: str = "") -> None:
+        if canvas is None:
+            return
+        canvas.delete("all")
+        width = max(320, canvas.winfo_width())
+        height = max(100, canvas.winfo_height())
+        canvas.configure(scrollregion=(0, 0, width, height))
+        canvas.create_text(
+            width / 2, height / 2 - (9 if detail else 0),
+            text=message, fill=COLORS["muted"], font=("Segoe UI Semibold", 9),
+        )
+        if detail:
+            canvas.create_text(
+                width / 2, height / 2 + 12,
+                text=detail, fill=COLORS["muted"], font=("Segoe UI", 8),
+            )
+
+    def _draw_seg_path_graph(self, record: dict[str, Any]) -> None:
+        canvas = getattr(self, "seg_graph_canvas", None)
+        if canvas is None:
+            return
+        graph = record.get("seg_path_graph")
+        if not isinstance(graph, dict):
+            self._draw_feedback_empty(
+                canvas,
+                "No detailed setup path is available for this iteration.",
+                "Full-design WNS and TNS remain available in Run evidence.",
+            )
+            self.seg_graph_caption.configure(
+                text="SEG path visualization uses detailed paths printed by OpenSTA; those paths are a timing-report sample."
+            )
+            return
+
+        cells = graph.get("cells")
+        cells = cells if isinstance(cells, list) else []
+        nodes: list[dict[str, Any]] = [
+            {"kind": "Startpoint", "name": str(graph.get("source") or "Unknown")},
+            *[
+                cell for cell in cells if isinstance(cell, dict)
+            ],
+            {"kind": "Endpoint", "name": str(graph.get("endpoint") or "Unknown")},
+        ]
+        width = max(440, canvas.winfo_width())
+        height = max(130, canvas.winfo_height())
+        box_y = max(37, (height - 70) / 2)
+        box_height = 70
+        gap = 32
+        positions: list[tuple[float, float]] = []
+        x = 16
+        total_width = 32
+        for node_index, node in enumerate(nodes):
+            box_width = 184 if node_index in {0, len(nodes) - 1} else 160
+            positions.append((x, box_width))
+            x += box_width + gap
+            total_width += box_width + gap
+        canvas.delete("all")
+        canvas.configure(scrollregion=(0, 0, max(width, total_width), height))
+        slack = graph.get("slack_ns")
+        slack_value = float(slack) if isinstance(slack, (int, float)) and math.isfinite(float(slack)) else None
+        path_color = COLORS["negative"] if slack_value is not None and slack_value < 0 else COLORS["accent"]
+        canvas.create_text(
+            16, 12,
+            text=(f"Reported path slack {slack_value:+.3f} ns" if slack_value is not None else "Reported setup path"),
+            anchor="w", fill=path_color, font=("Segoe UI Semibold", 9),
+        )
+
+        for node_index, (node, position) in enumerate(zip(nodes, positions)):
+            x, box_width = position
+            endpoint = node_index in {0, len(nodes) - 1}
+            kind = str(node.get("kind") or "Cell")
+            fill = path_color if endpoint else "#EEF5F8"
+            outline = path_color if endpoint else COLORS["accent"]
+            main_color = COLORS["surface"] if endpoint else COLORS["text"]
+            if node_index:
+                previous_x, previous_width = positions[node_index - 1]
+                canvas.create_line(
+                    previous_x + previous_width + 4, box_y + box_height / 2,
+                    x - 4, box_y + box_height / 2,
+                    fill=COLORS["muted"], width=1.5, arrow="last",
+                )
+            canvas.create_rectangle(
+                x, box_y, x + box_width, box_y + box_height,
+                fill=fill, outline=outline, width=1.3,
+            )
+            canvas.create_text(
+                x + 9, box_y + 12, text=kind, anchor="w",
+                fill=main_color if endpoint else COLORS["muted"],
+                font=("Segoe UI Semibold", 8),
+            )
+            if endpoint:
+                label = str(node.get("name") or "Unknown")
+                detail = "timing path endpoint metadata"
+            else:
+                label = str(node.get("id") or "Unknown")
+                detail = str(node.get("cell_type") or "cell")
+            canvas.create_text(
+                x + 9, box_y + 34, text=label, anchor="w",
+                fill=main_color, width=box_width - 18,
+                font=("Segoe UI", 8),
+            )
+            if not endpoint:
+                delay = node.get("incremental_delay_ns")
+                delay_text = (
+                    f"TRAVERSES order {node.get('order', node_index - 1)} · {float(delay):+.3f} ns"
+                    if isinstance(delay, (int, float)) and math.isfinite(float(delay))
+                    else f"TRAVERSES order {node.get('order', node_index - 1)}"
+                )
+            else:
+                delay_text = detail
+            canvas.create_text(
+                x + 9, box_y + 57, text=delay_text, anchor="w",
+                fill=main_color if endpoint else COLORS["muted"],
+                font=("Segoe UI", 7),
+            )
+
+        full_wns = record.get("wns_ns")
+        wns_text = f"Full-design WNS {float(full_wns):+.3f} ns" if isinstance(full_wns, (int, float)) else "Full-design WNS available in run evidence"
+        self.seg_graph_caption.configure(
+            text=(
+                f"{graph.get('scope', 'Detailed setup path from the OpenSTA report')}  |  "
+                f"{len(cells)} reported cell instances  |  {wns_text}. "
+                "Cells follow SEG TRAVERSES edge order; arrows show reported path order."
+            )
+        )
+
+    def _draw_ccr_cause_graph(self, record: dict[str, Any]) -> None:
+        canvas = getattr(self, "ccr_graph_canvas", None)
+        if canvas is None:
+            return
+        ccr = record.get("ccr")
+        ccr = ccr if isinstance(ccr, dict) else {}
+        raw_causes = ccr.get("causal_edges")
+        causes = [item for item in raw_causes if isinstance(item, dict)] if isinstance(raw_causes, list) else []
+        if not causes:
+            self._draw_feedback_empty(
+                canvas,
+                "CCR comparison is not available for this iteration.",
+                "A comparative diagnosis requires two successful physical runs with valid SEG data.",
+            )
+            self.ccr_graph_caption.configure(
+                text="No causal ranking was returned for the selected iteration."
+            )
+            return
+
+        width = max(360, canvas.winfo_width())
+        height = max(90, canvas.winfo_height())
+        row_height = 50
+        top = 8
+        canvas.delete("all")
+        canvas.configure(scrollregion=(0, 0, width, max(height, top + row_height * len(causes) + 4)))
+        scores = [
+            abs(float(item.get("score")))
+            for item in causes
+            if isinstance(item.get("score"), (int, float)) and math.isfinite(float(item.get("score")))
+        ]
+        max_score = max(scores, default=0.0)
+        bar_right = width - 18
+        score_width = 74
+        bar_left = 14
+        bar_width = max(40, bar_right - bar_left - score_width)
+        for index, cause in enumerate(causes):
+            y = top + index * row_height
+            rank = cause.get("rank", index + 1)
+            cause_text = str(cause.get("cause") or "Unspecified causal event").strip()
+            score = cause.get("score")
+            valid_score = isinstance(score, (int, float)) and math.isfinite(float(score))
+            score_value = float(score) if valid_score else 0.0
+            available_chars = max(22, int((width - score_width - 35) / 7))
+            if len(cause_text) > available_chars:
+                cause_text = cause_text[:available_chars - 1].rstrip() + "…"
+            canvas.create_text(
+                bar_left, y + 8, text=f"{rank}. {cause_text}", anchor="w",
+                fill=COLORS["text"], font=("Segoe UI Semibold", 8),
+            )
+            score_label = f"{score_value:.3g}" if valid_score else "n/a"
+            canvas.create_text(
+                bar_right, y + 8, text=f"score {score_label}", anchor="e",
+                fill=COLORS["muted"], font=("Segoe UI", 8),
+            )
+            canvas.create_rectangle(
+                bar_left, y + 18, bar_left + bar_width, y + 27,
+                fill=COLORS["neutral_bg"], outline="",
+            )
+            ratio = min(1.0, abs(score_value) / max_score) if valid_score and max_score else 0.0
+            if ratio:
+                canvas.create_rectangle(
+                    bar_left, y + 18, bar_left + bar_width * ratio, y + 27,
+                    fill=COLORS["accent"], outline="",
+                )
+            evidence = cause.get("evidence")
+            evidence_items = [str(item).strip() for item in evidence if str(item).strip()] if isinstance(evidence, list) else []
+            evidence_text = " · ".join(evidence_items[:2]) or "No supporting evidence text was recorded."
+            evidence_chars = max(32, int((width - 28) / 6))
+            if len(evidence_text) > evidence_chars:
+                evidence_text = evidence_text[:evidence_chars - 1].rstrip() + "…"
+            canvas.create_text(
+                bar_left, y + 39, text=evidence_text, anchor="w",
+                fill=COLORS["muted"], font=("Segoe UI", 7),
+            )
+        self.ccr_graph_caption.configure(
+            text=f"{len(causes)} ranked causal event(s). Bar length is relative within this iteration; scores are not probabilities. Scroll to inspect all causes."
+        )
 
     def _configure_metric_title(self, key: str, title: str) -> None:
         self.metric_titles[key].configure(text=title)

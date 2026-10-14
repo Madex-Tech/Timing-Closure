@@ -75,6 +75,52 @@ def _validated_orfs_changes(proposals: dict[str, Any]) -> tuple[dict[str, str], 
     return accepted, rejected
 
 
+def _serialize_worst_setup_path(seg: SEGRun) -> dict[str, Any] | None:
+    """Return a compact, JSON-safe view of the worst reported setup path.
+
+    The serialized path is a sample from the detailed paths printed by STA;
+    full-design WNS/TNS remain separate metrics on the physical run summary.
+    """
+    path_nodes = [
+        node for node in seg.get_timing_paths()
+        if node.properties.get("path_role") != "full_design_summary"
+    ]
+    if not path_nodes:
+        return None
+
+    path_node = min(
+        path_nodes,
+        key=lambda node: float(node.properties.get("slack_ns", float("inf"))),
+    )
+    traversals = sorted(
+        seg.get_edges_from(path_node.key),
+        key=lambda edge: int(edge.properties.get("order", 0)),
+    )
+    cells = []
+    for edge in traversals:
+        node = seg.get_node(edge.target_id)
+        if node is None:
+            continue
+        cells.append({
+            "id": node.key,
+            "cell_type": str(node.properties.get("cell_type") or "cell"),
+            "incremental_delay_ns": edge.properties.get("incr_delay_ns"),
+            "order": int(edge.properties.get("order", 0)),
+        })
+
+    return {
+        "path_key": path_node.key,
+        "source": str(path_node.properties.get("startpoint") or "Unknown"),
+        "endpoint": str(path_node.properties.get("endpoint") or "Unknown"),
+        "slack_ns": float(path_node.properties.get("slack_ns", 0.0)),
+        "path_type": str(path_node.properties.get("path_type") or "max"),
+        "cell_count": len(cells),
+        "cells": cells,
+        "traversal_edge_count": len(traversals),
+        "scope": "worst detailed setup path among paths printed in the OpenSTA report",
+    }
+
+
 @dataclass
 class PhysicalFeedbackSnapshot:
     """SEG and causal diagnosis from one successful physical run."""
@@ -230,6 +276,7 @@ class PhysicalFeedbackTracker:
             "timing_evidence_complete": result.timing_evidence_complete,
             "timing_report_path": result.timing_report_path,
             "validation_errors": validation_errors,
+            "seg_path_graph": _serialize_worst_setup_path(seg),
         }
         if diff is not None:
             summary["diff"] = {
