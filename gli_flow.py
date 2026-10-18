@@ -363,6 +363,7 @@ def run_rtl_mode(
     max_iterations: int = 10,
     save_only: bool = False,
     no_ai: bool = False,
+    require_llm: bool = False,
     input_sdc_path: Path | None = None,
     platform: str | None = None,
     pdk_root: Path | None = None,
@@ -692,6 +693,13 @@ def run_rtl_mode(
         clock_period_ns=clock_period_ns,
     )
     infer_time = time.time() - t0
+
+    if require_llm and plan.inference_source != "llm":
+        fail(
+            "A genuine LLM optimization plan was required, but inference did not "
+            f"complete successfully (source={plan.inference_source})."
+        )
+        raise SystemExit(3)
 
     ok(f"Inference completed in {infer_time:.1f}s")
 
@@ -3467,6 +3475,7 @@ def main():
   --corner NAME=LIB  Add a Liberty timing corner; repeat for each corner/library
   --max-iter N       Max PnR iterations (default: 10)
   --save-only        Apply AI changes & save files, skip PnR loop
+  --require-llm      Stop before PnR unless a valid LLM plan was received
 
 {C.BOLD}Examples:{C.RESET}
   python3 gli_flow.py soc_timing_report.txt
@@ -3502,6 +3511,7 @@ def main():
     max_iter = 10
     save_only = False
     no_ai = False
+    require_llm = False
 
     args = sys.argv[1:]
     i = 0
@@ -3546,6 +3556,9 @@ def main():
         elif args[i] == "--no-ai":
             no_ai = True
             i += 1
+        elif args[i] == "--require-llm":
+            require_llm = True
+            i += 1
         elif not args[i].startswith("--"):
             input_path = Path(args[i])
             i += 1
@@ -3556,6 +3569,10 @@ def main():
     if not input_path:
         print("Error: no input file or directory specified")
         sys.exit(1)
+
+    if no_ai and require_llm:
+        print("Error: --no-ai and --require-llm cannot be used together")
+        sys.exit(2)
 
     if not input_path.exists():
         print(f"Error: {input_path} not found")
@@ -3582,6 +3599,7 @@ def main():
             max_iterations=max_iter,
             save_only=save_only,
             no_ai=no_ai,
+            require_llm=require_llm,
             input_sdc_path=input_sdc_path,
             platform=platform_override,
             pdk_root=pdk_root_override,

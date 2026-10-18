@@ -196,18 +196,24 @@ class AIInferenceEngine:
         # Build the user prompt with all analysis data
         user_prompt = self._build_prompt(analysis, rtl_sources, target_platform, clock_period_ns)
 
-        try:
-            response = self.llm_caller(SYSTEM_PROMPT, user_prompt)
-            plan = self._parse_response(response, analysis.design_name)
-            plan.inference_source = "llm"
-            plan.inference_provider = self.llm_provider
-            return plan
-        except Exception as e:
-            logger.error(f"LLM inference failed: {e}")
-            plan = self._deterministic_inference(analysis, target_platform)
-            plan.inference_source = "deterministic_fallback"
-            plan.inference_provider = self.llm_provider
-            return plan
+        last_error: Exception | None = None
+        for attempt in range(1, 3):
+            try:
+                response = self.llm_caller(SYSTEM_PROMPT, user_prompt)
+                plan = self._parse_response(response, analysis.design_name)
+                plan.inference_source = "llm"
+                plan.inference_provider = self.llm_provider
+                return plan
+            except Exception as exc:
+                last_error = exc
+                logger.error("LLM inference attempt %s/2 failed: %s", attempt, exc)
+
+        plan = self._deterministic_inference(analysis, target_platform)
+        plan.inference_source = "deterministic_fallback"
+        plan.inference_provider = self.llm_provider
+        if last_error is not None:
+            plan.summary = f"LLM inference failed after 2 attempts: {last_error}"
+        return plan
 
     def _build_prompt(
         self,
@@ -291,19 +297,25 @@ class AIInferenceEngine:
 
         try:
             data = json.loads(text)
-        except json.JSONDecodeError:
+        except json.JSONDecodeError as initial_error:
             # Try to find JSON object in the text
             import re
             m = re.search(r'\{.*\}', text, re.DOTALL)
             if m:
                 try:
                     data = json.loads(m.group())
-                except json.JSONDecodeError:
-                    plan.summary = f"Failed to parse LLM response: {text[:500]}"
-                    return plan
+                except json.JSONDecodeError as nested_error:
+                    raise ValueError("Gemini returned malformed optimization-plan JSON") from nested_error
             else:
-                plan.summary = f"No JSON found in LLM response: {text[:500]}"
-                return plan
+                raise ValueError("Gemini response did not contain optimization-plan JSON") from initial_error
+
+        if not isinstance(data, dict):
+            raise ValueError("Gemini optimization plan must be a JSON object")
+        for field_name in ("summary", "rtl_changes", "constraint_changes"):
+            if field_name not in data:
+                raise ValueError(f"Gemini optimization plan is missing {field_name!r}")
+        if not isinstance(data["rtl_changes"], list) or not isinstance(data["constraint_changes"], list):
+            raise ValueError("Gemini optimization plan change fields must be JSON arrays")
 
         plan.summary = data.get("summary", "")
         plan.estimated_wns_improvement_ns = data.get("estimated_wns_improvement_ns", 0.0)

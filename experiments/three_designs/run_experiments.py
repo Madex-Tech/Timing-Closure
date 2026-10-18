@@ -66,6 +66,7 @@ def _run_one(name: str, top: str, clock_port: str) -> Path:
         "--sdc", str(design_root / "constraints.sdc"),
         "--platform", "sky130hd",
         "--max-iter", "5",
+        "--require-llm",
     ]
 
     print(f"\n=== {name}: GLI-Flow physical run ===", flush=True)
@@ -97,6 +98,12 @@ def _run_one(name: str, top: str, clock_port: str) -> Path:
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
     if not summary.get("ai_enabled"):
         raise RuntimeError(f"{name}: summary says LLM assistance was not enabled")
+    optimization_plan = summary.get("optimization_plan") or {}
+    if optimization_plan.get("inference_source") != "llm":
+        raise RuntimeError(
+            f"{name}: optimization plan lacks genuine LLM provenance "
+            f"(source={optimization_plan.get('inference_source')!r})"
+        )
     if summary.get("max_iterations_requested") != 5:
         raise RuntimeError(f"{name}: summary does not record max_iterations_requested=5")
     if not summary.get("physical_pnr_completed"):

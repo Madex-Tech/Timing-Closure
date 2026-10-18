@@ -19,7 +19,12 @@ from __future__ import annotations
 import json
 import logging
 import os
+import random
 import re
+import socket
+import time
+import urllib.error
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -127,7 +132,7 @@ GEMINI_FLASH = LLMEndpoint(
     api_key_env="GEMINI_API_KEY",
     base_url="https://generativelanguage.googleapis.com/v1beta",
     temperature=0.4,
-    max_tokens=8192,
+    max_tokens=16384,
 )
 
 
@@ -216,19 +221,20 @@ def _make_openai_caller(ep: LLMEndpoint) -> LLMCaller:
 def _make_gemini_caller(ep: LLMEndpoint) -> LLMCaller:
     """Native Google Gemini API caller."""
 
-    generation_config: dict[str, int | float] = {
+    base_generation_config: dict[str, int | float | str] = {
         "maxOutputTokens": ep.max_tokens,
     }
     # Gemini 3+ removed legacy sampling parameters such as temperature.
     # Keep it for older endpoints only, where it remains supported.
     model_generation = re.match(r"^gemini-(\d+)(?:[.-])", ep.model)
     if not model_generation or int(model_generation.group(1)) < 3:
-        generation_config["temperature"] = ep.temperature
+        base_generation_config["temperature"] = ep.temperature
 
     def call(system_prompt: str, user_prompt: str) -> str:
-        import urllib.request
-
         url = f"{ep.base_url}/models/{ep.model}:generateContent"
+        generation_config = dict(base_generation_config)
+        if "json" in system_prompt.casefold():
+            generation_config["responseMimeType"] = "application/json"
         body = json.dumps({
             "system_instruction": {"parts": [{"text": system_prompt}]},
             "contents": [{"parts": [{"text": user_prompt}]}],
@@ -239,14 +245,50 @@ def _make_gemini_caller(ep: LLMEndpoint) -> LLMCaller:
             "Content-Type": "application/json",
             "x-goog-api-key": ep.api_key,
         }
-        req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+        retryable_statuses = {408, 429, 500, 502, 503, 504}
+        max_attempts = 4
+        data = None
+        for attempt in range(1, max_attempts + 1):
+            req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+            try:
+                with urllib.request.urlopen(req, timeout=120) as resp:
+                    data = json.loads(resp.read().decode())
+                break
+            except urllib.error.HTTPError as exc:
+                if exc.code not in retryable_statuses or attempt == max_attempts:
+                    raise
+                delay = (2 ** (attempt - 1)) + random.uniform(0.0, 0.5)
+                logger.warning(
+                    "Gemini request returned HTTP %s; retrying attempt %s/%s in %.1fs",
+                    exc.code,
+                    attempt + 1,
+                    max_attempts,
+                    delay,
+                )
+                time.sleep(delay)
+            except (urllib.error.URLError, TimeoutError, socket.timeout) as exc:
+                if attempt == max_attempts:
+                    raise
+                delay = (2 ** (attempt - 1)) + random.uniform(0.0, 0.5)
+                logger.warning(
+                    "Gemini request failed transiently (%s); retrying attempt %s/%s in %.1fs",
+                    type(exc).__name__,
+                    attempt + 1,
+                    max_attempts,
+                    delay,
+                )
+                time.sleep(delay)
 
-        with urllib.request.urlopen(req, timeout=120) as resp:
-            data = json.loads(resp.read().decode())
+        if data is None:
+            raise RuntimeError("Gemini API request completed without response data")
 
         candidates = data.get("candidates", [])
         if not candidates:
             raise RuntimeError("Gemini API returned no response candidates")
+
+        finish_reason = candidates[0].get("finishReason", "")
+        if finish_reason and finish_reason not in {"STOP", "FINISH_REASON_UNSPECIFIED"}:
+            raise RuntimeError(f"Gemini response ended with finish reason {finish_reason}")
 
         parts = candidates[0].get("content", {}).get("parts", [])
         text_parts = [part["text"] for part in parts if isinstance(part.get("text"), str)]

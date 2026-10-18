@@ -678,7 +678,7 @@ class ORFSRunner:
         changes: dict[str, str] | None = None,
         iteration: int = 0,
         clean: bool = False,
-        timeout_minutes: int = 30,
+        timeout_minutes: int = 120,
     ) -> ORFSRunResult:
         """
         Run the full ORFS flow for a design.
