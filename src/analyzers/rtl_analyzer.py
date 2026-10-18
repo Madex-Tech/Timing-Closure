@@ -497,8 +497,10 @@ def rewrite_instantiations(source: str, all_module_ports: dict[str, list[tuple[s
 
     lines = source.splitlines()
     new_lines = []
-    # Pattern: .port_name(signal_name) — single-identifier connections
-    inst_conn_re = re.compile(r'\.(\w+)\s*\((\w+)\)')
+    # Pattern: .port_name(signal_name) — single-identifier connections.
+    # Permit alignment whitespace inside the parentheses; curated RTL such as
+    # Ibex commonly formats named connections as `.port ( signal )`.
+    inst_conn_re = re.compile(r'\.(\w+)\s*\(\s*(\w+)\s*\)')
 
     for line in lines:
         if inst_conn_re.search(line):
@@ -750,17 +752,46 @@ class RTLAnalyzer:
                 preprocessed[p.name] = processed
                 all_module_ports.update(port_info)
 
-            # Pass 2: rewrite instantiation connections using cross-module port info
-            read_cmds = []
+            # Pass 2: rewrite instantiation connections using cross-module port info.
+            # Include files are written beside the sources but are not compiled as
+            # standalone units.
+            source_files = []
             for p in rtl_paths:
                 text = rewrite_instantiations(preprocessed[p.name], all_module_ports)
                 pp_file = tmpdir / p.name
                 pp_file.write_text(text + "\n")
                 ext = p.suffix.lower()
-                if ext == ".sv":
-                    read_cmds.append(f"read_verilog -sv {pp_file}")
-                else:
-                    read_cmds.append(f"read_verilog {pp_file}")
+                if ext in {".sv", ".v"}:
+                    source_files.append(pp_file)
+
+            # SystemVerilog packages/imports need the built-in Slang frontend
+            # available in Yosys >= 0.67. Slang also resolves all compilation
+            # units and `include files in one invocation.
+            use_slang = any(
+                p.suffix.lower() in {".svh", ".vh"}
+                or re.search(
+                    r"(?m)^\s*(?:package\b|import\s+\w+::)",
+                    preprocessed[p.name],
+                )
+                for p in rtl_paths
+            )
+            if use_slang:
+                joined_sources = " ".join(str(path) for path in source_files)
+                read_cmds = [
+                    f"read_slang -D SYNTHESIS --ignore-assertions "
+                    f"--top {top_module} -I{tmpdir} {joined_sources}"
+                ]
+            else:
+                read_cmds = []
+                for pp_file in source_files:
+                    if pp_file.suffix.lower() == ".sv":
+                        read_cmds.append(
+                            f"read_verilog -sv -DSYNTHESIS -I{tmpdir} {pp_file}"
+                        )
+                    else:
+                        read_cmds.append(
+                            f"read_verilog -DSYNTHESIS -I{tmpdir} {pp_file}"
+                        )
 
             # Use generic synthesis for analysis (no liberty mapping).
             # Liberty-mapped synthesis fails on designs with async reset FFs

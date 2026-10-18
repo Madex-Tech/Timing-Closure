@@ -192,7 +192,7 @@ print(json.dumps({"version": list(sys.version_info[:3]), "missing_modules": miss
     openroad_version = _tool_version([openroad_path, "-version"]) if openroad_path else ""
     yosys_version = _tool_version([yosys_path, "-V"]) if yosys_path else ""
     yosys_match = re.search(r"Yosys\s+(\d+)\.(\d+)", yosys_version)
-    yosys_version_ok = bool(yosys_match and tuple(map(int, yosys_match.groups())) >= (0, 58))
+    yosys_version_ok = bool(yosys_match and tuple(map(int, yosys_match.groups())) >= (0, 67))
     platform = runner_settings.get("PLATFORM", "sky130hd")
     platform_dir = orfs_dir / "flow" / "platforms" / platform if orfs_dir else Path()
     physical_missing = []
@@ -205,7 +205,7 @@ print(json.dumps({"version": list(sys.version_info[:3]), "missing_modules": miss
     if not yosys_path:
         physical_missing.append("Yosys")
     elif not yosys_version_ok:
-        physical_missing.append("Yosys 0.58 or newer")
+        physical_missing.append("Yosys 0.67 or newer")
     if not shutil.which("make"):
         physical_missing.append("GNU Make")
     if platform.startswith("sky130"):

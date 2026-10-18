@@ -46,7 +46,7 @@ def parse_opensta_report(text: str) -> dict:
 
     summary = _parse_opensta_summary(text)
     worst_slack = re.search(
-        rf"(?im)^\s*worst\s+slack\s+max\s+({_NUMBER})(?:\s*(?:ns|ps))?\s*$",
+        rf"(?im)^\s*worst\s+slack(?:\s+max)?\s+({_NUMBER})(?:\s*(?:ns|ps))?\s*$",
         text,
     )
     if summary is not None and worst_slack:
@@ -69,6 +69,11 @@ def _parse_opensta_summary(text: str) -> TimingSummary | None:
         if not match:
             match = re.search(
                 rf"(?im)^\s*{metric}\s*[:=]\s*({_NUMBER})(?:\s*(?:ns|ps))?\s*$",
+                text,
+            )
+        if not match:
+            match = re.search(
+                rf"(?im)^\s*{metric}\s+({_NUMBER})(?:\s*(?:ns|ps))?\s*$",
                 text,
             )
         if match:
@@ -202,18 +207,24 @@ def _parse_opensta_elements(block: str, path: TimingPathDetail) -> None:
                 continue
 
             instance = pin_name.rsplit("/", 1)[0] if "/" in pin_name else pin_name
-            path.cells.append(
-                CellOnPath(
-                    location="UNPLACED",
-                    cell_type=kind.strip(),
-                    prop_type="timing_arc",
-                    incr_ns=float(numeric_columns[-2]) if len(numeric_columns) >= 2 else 0.0,
-                    path_ns=float(numeric_columns[-1]) if numeric_columns else 0.0,
-                    edge="r" if edge in {"^", ">"} else "f",
-                    instance=instance,
-                )
+            cell = CellOnPath(
+                location="UNPLACED",
+                cell_type=kind.strip(),
+                prop_type="timing_arc",
+                incr_ns=float(numeric_columns[-2]) if len(numeric_columns) >= 2 else 0.0,
+                path_ns=float(numeric_columns[-1]) if numeric_columns else 0.0,
+                edge="r" if edge in {"^", ">"} else "f",
+                instance=instance,
             )
-            path.logic_levels += 1
+            # OpenSTA commonly prints both the input and output pin of one
+            # cell on adjacent rows.  Keep one cell traversal and prefer the
+            # output row carrying the actual incremental delay.
+            if path.cells and path.cells[-1].instance == instance:
+                if cell.incr_ns or not path.cells[-1].incr_ns:
+                    path.cells[-1] = cell
+            else:
+                path.cells.append(cell)
+                path.logic_levels += 1
             continue
 
         # Net names appear on their own indented line in the same report table.

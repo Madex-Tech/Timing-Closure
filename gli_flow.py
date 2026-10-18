@@ -294,9 +294,9 @@ def detect_input_type(path: Path) -> str:
 
 
 def collect_rtl_files(path: Path) -> list[Path]:
-    """Collect RTL files recursively, matching the desktop explorer's scan policy."""
+    """Collect RTL sources and the include files required to elaborate them."""
     if path.is_file():
-        return [path] if path.suffix.lower() in {".sv", ".v"} else []
+        return [path] if path.suffix.lower() in {".sv", ".v", ".svh", ".vh"} else []
     if path.is_dir():
         ignored_directories = {
             ".git", ".venv", "venv", "node_modules", "build", "dist",
@@ -316,7 +316,7 @@ def collect_rtl_files(path: Path) -> list[Path]:
             files.extend(
                 current / name
                 for name in filenames
-                if Path(name).suffix.lower() in {".sv", ".v"}
+                if Path(name).suffix.lower() in {".sv", ".v", ".svh", ".vh"}
             )
         return sorted(files, key=lambda item: item.as_posix().casefold())
     return []
@@ -1194,12 +1194,39 @@ def run_rtl_mode(
         estimated_cells = analysis.resources.num_cells if analysis.resources else 0
         default_core_utilization = 5 if 0 < estimated_cells <= 100 else 40
         config_mk = design_dir / "config.mk"
+        requires_slang = any(
+            f.suffix.lower() in {".svh", ".vh"}
+            or re.search(r"(?m)^\s*(?:package\b|import\s+\w+::)", rtl_sources[f.name])
+            for f in rtl_files
+        )
+        # The pinned December-2024 ORFS reads SystemVerilog with Yosys's
+        # built-in Verilog frontend and ignores newer SYNTH_HDL_FRONTEND hooks.
+        # For package/import-heavy designs, reuse the generic JSON netlist that
+        # the analyzer already elaborated with Slang. ORFS natively accepts
+        # JSON here and still performs its normal technology mapping and PnR.
+        if requires_slang:
+            canonical_json = Path("gli_flow_runs") / top_module / "synth_netlist.json"
+            if not canonical_json.is_file():
+                raise RuntimeError(
+                    "Slang elaboration succeeded but its canonical JSON netlist "
+                    f"is missing: {canonical_json}"
+                )
+            staged_json = src_dir / "gli_canonical.json"
+            shutil.copy2(canonical_json, staged_json)
+            verilog_files_config = (
+                "$(DESIGN_HOME)/src/$(DESIGN_NICKNAME)/gli_canonical.json"
+            )
+        else:
+            verilog_files_config = (
+                "$(sort $(wildcard $(DESIGN_HOME)/src/$(DESIGN_NICKNAME)/*.sv)) "
+                "$(sort $(wildcard $(DESIGN_HOME)/src/$(DESIGN_NICKNAME)/*.v))"
+            )
         config_mk.write_text(
             f"export DESIGN_NAME = {top_module}\n"
             f"export DESIGN_NICKNAME = {target_design}\n"
             f"export PLATFORM    = {orfs.platform}\n"
-            f"export VERILOG_FILES = $(sort $(wildcard $(DESIGN_HOME)/src/$(DESIGN_NICKNAME)/*.sv)) "
-            f"$(sort $(wildcard $(DESIGN_HOME)/src/$(DESIGN_NICKNAME)/*.v))\n"
+            f"export VERILOG_FILES = {verilog_files_config}\n"
+            f"export VERILOG_INCLUDE_DIRS = $(DESIGN_HOME)/src/$(DESIGN_NICKNAME)\n"
             f"export SDC_FILE      = $(DESIGN_HOME)/$(PLATFORM)/$(DESIGN_NICKNAME)/constraint.sdc\n"
             f"\n"
             f"export CORE_UTILIZATION = {default_core_utilization}\n"
@@ -1248,15 +1275,12 @@ def run_rtl_mode(
         # Clean stale ORFS build artifacts so fresh preprocessed RTL is used
         orfs_results = orfs.orfs_dir / "flow" / "results" / orfs.platform / target_design
         if orfs_results.exists():
-            import shutil
             shutil.rmtree(orfs_results)
         orfs_logs = orfs.orfs_dir / "flow" / "logs" / orfs.platform / target_design
         if orfs_logs.exists():
-            import shutil
             shutil.rmtree(orfs_logs)
         orfs_objects = orfs.orfs_dir / "flow" / "objects" / orfs.platform / target_design
         if orfs_objects.exists():
-            import shutil
             shutil.rmtree(orfs_objects)
 
         info(f"Target design: {target_design}")
@@ -1312,10 +1336,9 @@ def run_rtl_mode(
             # Copy preprocessed RTL from ORFS src
             orfs_src = src_dir
             if orfs_src.exists():
-                for sv in orfs_src.glob("*.sv"):
-                    _shutil.copy2(sv, rtl_dir / sv.name)
-                for v in orfs_src.glob("*.v"):
-                    _shutil.copy2(v, rtl_dir / v.name)
+                for pattern in ("*.sv", "*.v", "*.svh", "*.vh"):
+                    for source in orfs_src.glob(pattern):
+                        _shutil.copy2(source, rtl_dir / source.name)
 
             # Copy config.mk
             cfg_src = config_mk_path
@@ -1349,6 +1372,17 @@ def run_rtl_mode(
                         "size_bytes": len(report_bytes),
                         "sha256": hashlib.sha256(report_bytes).hexdigest(),
                     }
+
+            # Preserve complete per-stage OpenROAD logs and reports before the
+            # next clean iteration replaces the ORFS working directories.
+            for group, destination_name in (("logs", "orfs_logs"), ("reports", "orfs_reports")):
+                source = (
+                    orfs.orfs_dir / "flow" / group / orfs.platform
+                    / target_design / "base"
+                )
+                destination = iter_dir / destination_name
+                if source.is_dir():
+                    _shutil.copytree(source, destination, dirs_exist_ok=True)
 
             # Write iteration summary
             summary = {
@@ -1388,7 +1422,8 @@ def run_rtl_mode(
                 "# Copy modified files to ORFS\n"
                 "SCRIPT_DIR=\"$(cd \"$(dirname \"$0\")\" && pwd)\"\n"
                 "mkdir -p {orfs}/flow/designs/src/{top} {orfs}/flow/designs/{plat}/{top}\n"
-                "for source in \"$SCRIPT_DIR\"/src/*.sv \"$SCRIPT_DIR\"/src/*.v; do\n"
+                "for source in \"$SCRIPT_DIR\"/src/*.sv \"$SCRIPT_DIR\"/src/*.v "
+                "\"$SCRIPT_DIR\"/src/*.svh \"$SCRIPT_DIR\"/src/*.vh; do\n"
                 "  [ -f \"$source\" ] || continue\n"
                 "  cp \"$source\" {orfs}/flow/designs/src/{top}/\n"
                 "done\n"
@@ -1420,10 +1455,9 @@ def run_rtl_mode(
         # Read current preprocessed RTL from ORFS src (this is the ORIGINAL preprocessed version)
         import shutil as _sh2
         original_rtl = {}
-        for sv in src_dir.glob("*.sv"):
-            original_rtl[sv.name] = sv.read_text()
-        for v in src_dir.glob("*.v"):
-            original_rtl[v.name] = v.read_text()
+        for pattern in ("*.sv", "*.v", "*.svh", "*.vh"):
+            for source in src_dir.glob(pattern):
+                original_rtl[source.name] = source.read_text()
 
         config_mk_path = orfs.orfs_dir / "flow" / "designs" / orfs.platform / target_design / "config.mk"
         sdc_file_path = orfs.orfs_dir / "flow" / "designs" / orfs.platform / target_design / "constraint.sdc"
@@ -1479,7 +1513,8 @@ def run_rtl_mode(
                 "# Copy files to ORFS\n"
                 "SCRIPT_DIR=\"$(cd \"$(dirname \"$0\")\" && pwd)\"\n"
                 "mkdir -p {orfs}/flow/designs/src/{top} {orfs}/flow/designs/{plat}/{top}\n"
-                "for source in \"$SCRIPT_DIR\"/src/*.sv \"$SCRIPT_DIR\"/src/*.v; do\n"
+                "for source in \"$SCRIPT_DIR\"/src/*.sv \"$SCRIPT_DIR\"/src/*.v "
+                "\"$SCRIPT_DIR\"/src/*.svh \"$SCRIPT_DIR\"/src/*.vh; do\n"
                 "  [ -f \"$source\" ] || continue\n"
                 "  cp \"$source\" {orfs}/flow/designs/src/{top}/\n"
                 "done\n"
@@ -1511,14 +1546,32 @@ def run_rtl_mode(
                 for fn, txt in files_map.items():
                     (tmpd / fn).write_text(txt)
 
-                # Build Yosys script
-                read_cmds = []
-                for fn in files_map:
-                    ext = Path(fn).suffix
-                    if ext == '.sv':
-                        read_cmds.append(f"read_verilog -sv {fn}")
-                    else:
-                        read_cmds.append(f"read_verilog {fn}")
+                # Slang is required for packages/imports and must receive all
+                # compilation units together. Header files are staged for
+                # `include resolution but are never read as standalone units.
+                source_files = [
+                    fn for fn in files_map
+                    if Path(fn).suffix.lower() in {'.sv', '.v'}
+                ]
+                use_slang = any(
+                    Path(fn).suffix.lower() in {'.svh', '.vh'}
+                    or re.search(r"(?m)^\s*(?:package\b|import\s+\w+::)", text)
+                    for fn, text in files_map.items()
+                )
+                if use_slang:
+                    joined = " ".join(source_files)
+                    read_cmds = [
+                        f"read_slang -D SYNTHESIS --ignore-assertions "
+                        f"--top {top_module} -I. {joined}"
+                    ]
+                else:
+                    read_cmds = []
+                    for fn in source_files:
+                        ext = Path(fn).suffix.lower()
+                        if ext == '.sv':
+                            read_cmds.append(f"read_verilog -sv -DSYNTHESIS -I. {fn}")
+                        else:
+                            read_cmds.append(f"read_verilog -DSYNTHESIS -I. {fn}")
                 read_cmds.append("hierarchy -auto-top")
                 read_cmds.append("proc")
                 script = '\n'.join(read_cmds)
@@ -1538,7 +1591,12 @@ def run_rtl_mode(
         # ── Helper: Checker Agent — validates AI-generated changes ────
         MAX_REFRAME_ATTEMPTS = 2  # How many times the LLM can retry a rejected file
 
-        def _checker_validate_file(fname: str, orig: str, mod: str) -> tuple[bool, str, list[str]]:
+        def _checker_validate_file(
+            fname: str,
+            orig: str,
+            mod: str,
+            design_files: dict,
+        ) -> tuple[bool, str, list[str]]:
             """
             Validate a single file's changes.
             Returns (passed, error_reason, report_lines).
@@ -1576,7 +1634,9 @@ def run_rtl_mode(
                     lines.append(f"  ✓ Module interface preserved")
 
             # 3. Yosys syntax check
-            yosys_ok, yosys_err = _yosys_check_shared({fname: mod})
+            candidate_files = dict(design_files)
+            candidate_files[fname] = mod
+            yosys_ok, yosys_err = _yosys_check_shared(candidate_files)
             if not yosys_ok:
                 reason = f"Yosys elaboration FAILED with: {yosys_err[:400]}"
                 lines.append(f"  ✗ YOSYS FAILED: {yosys_err[:200]}")
@@ -1667,7 +1727,9 @@ def run_rtl_mode(
                     else:
                         report_lines.append(f"  [attempt {attempt}] Checking reframed version...")
 
-                    passed, error_reason, check_lines = _checker_validate_file(fname, orig, candidate)
+                    passed, error_reason, check_lines = _checker_validate_file(
+                        fname, orig, candidate, original_rtl
+                    )
                     report_lines.extend(check_lines)
 
                     if passed:
@@ -2141,6 +2203,9 @@ def run_rtl_mode(
                 "timing_evidence_complete": baseline_result.timing_evidence_complete,
                 "reported_corners": baseline_result.reported_corners,
                 "timing_met": baseline_result.timing_met,
+                "design_area_um2": baseline_result.design_area_um2,
+                "utilization_percent": baseline_result.utilization_percent,
+                "area_report_path": baseline_result.area_report_path,
                 "changes": {"mode": "baseline"},
                 "runtime_s": baseline_result.runtime_seconds,
             })
@@ -2313,6 +2378,9 @@ def run_rtl_mode(
                         "timing_evidence_complete": iter_result.timing_evidence_complete,
                         "reported_corners": iter_result.reported_corners,
                         "timing_met": iter_result.timing_met,
+                        "design_area_um2": iter_result.design_area_um2,
+                        "utilization_percent": iter_result.utilization_percent,
+                        "area_report_path": iter_result.area_report_path,
                         "changes": {
                             "type": section_char,
                             "pnr_overrides": pnr_changes_for_iteration,

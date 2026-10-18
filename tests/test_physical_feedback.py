@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from src.runners.orfs_runner import ORFSRunResult
 from src.runners.physical_feedback import PhysicalFeedbackTracker
 
@@ -50,6 +52,11 @@ def test_physical_feedback_builds_detailed_setup_seg_and_compares_successive_run
     path_graph = baseline.summary["seg_path_graph"]
     assert path_graph["source"] == "count[2]$_DFFE_PN0P_"
     assert path_graph["endpoint"] == "count[2]"
+    assert path_graph["slack_ns"] == 8.81
+    assert path_graph["arrival_ns"] == pytest.approx(1.19)
+    assert path_graph["required_ns"] == 10.0
+    assert path_graph["data_delay_ns"] == 1.19
+    assert path_graph["logic_levels"] == 2
     assert path_graph["cell_count"] == 2
     assert [cell["order"] for cell in path_graph["cells"]] == [0, 1]
     assert path_graph["traversal_edge_count"] == 2

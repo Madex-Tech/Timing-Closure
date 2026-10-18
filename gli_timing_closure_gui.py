@@ -862,7 +862,10 @@ class GLITimingClosureApp:
         llm_controls = ttk.Frame(self.llm_card, style="Card.TFrame", padding=(17, 3, 17, 12))
         llm_controls.grid(row=2, column=0, sticky="ew")
         llm_controls.columnconfigure(1, weight=1)
-        self.ai_enabled = tk.BooleanVar(value=False)
+        # The experimental workflow is LLM-assisted by default.  The existing
+        # credential guard below still prevents a run when no provider key is
+        # configured, so this never bypasses secure key setup.
+        self.ai_enabled = tk.BooleanVar(value=True)
         self.ai_toggle = ttk.Checkbutton(
             llm_controls,
             text="Enable LLM suggestions for the next run",

@@ -1,4 +1,26 @@
-from src.analyzers.rtl_analyzer import RTLAnalyzer
+from src.analyzers.rtl_analyzer import RTLAnalyzer, rewrite_instantiations
+
+
+def test_rewrite_instantiations_accepts_aligned_connection_whitespace():
+    source = """
+      ibex_alu alu_i (
+        .imd_val_q_i         ( alu_imd_val_q           ),
+        .imd_val_d_o         ( alu_imd_val_d           )
+      );
+    """
+    ports = {
+        "ibex_alu": [
+            ("imd_val_q_i", "[31:0]", 2),
+            ("imd_val_d_o", "[31:0]", 2),
+        ]
+    }
+
+    rewritten = rewrite_instantiations(source, ports)
+
+    assert ".imd_val_q_i_0(alu_imd_val_q[0])" in rewritten
+    assert ".imd_val_q_i_1(alu_imd_val_q[1])" in rewritten
+    assert ".imd_val_d_o_0(alu_imd_val_d[0])" in rewritten
+    assert ".imd_val_d_o_1(alu_imd_val_d[1])" in rewritten
 
 
 def test_timing_report_parses_opensta_slack_and_arrival_order():

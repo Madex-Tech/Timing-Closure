@@ -59,6 +59,34 @@ hold violation count 0
     assert _run_result(timing).timing_met is True
 
 
+def test_december_2024_orfs_metric_and_path_order_is_parsed():
+    report = """
+finish report_tns
+tns 0.00
+finish report_wns
+wns 0.00
+finish report_worst_slack
+worst slack 5.38
+Startpoint: source_reg/Q
+Endpoint: sink_reg/D
+Path Type: max
+                         4.42   data arrival time
+                         5.38   slack (MET)
+setup violation count 0
+hold violation count 0
+"""
+
+    timing = parse_openroad_timing(report)
+
+    assert timing["timing_data_found"] is True
+    assert timing["timing_evidence_complete"] is True
+    assert timing["wns_ns"] == pytest.approx(5.38)
+    assert timing["tns_ns"] == 0.0
+    assert timing["paths"][0]["slack_ns"] == pytest.approx(5.38)
+    assert timing["paths"][0]["data_arrival_ns"] == pytest.approx(4.42)
+    assert _run_result(timing).timing_met is True
+
+
 def test_negative_timing_uses_summary_tns_and_total_violation_counts():
     report = """
 tns max -0.90
@@ -314,3 +342,28 @@ def test_orfs_runner_respects_explicit_platform_and_pdk_root(tmp_path):
 
     assert runner.platform == "explicit_platform_test"
     assert runner.pdk_root == "/user/selected/pdk"
+
+
+def test_physical_area_is_parsed_from_final_openroad_log(tmp_path):
+    flow = tmp_path / "flow"
+    nickname = "gli_uart_deadbeef"
+    config = flow / "designs" / "sky130hd" / nickname / "config.mk"
+    config.parent.mkdir(parents=True)
+    config.write_text(
+        "export DESIGN_NAME = uart\n"
+        f"export DESIGN_NICKNAME = {nickname}\n"
+        "export PLATFORM = sky130hd\n"
+    )
+    report_log = flow / "logs" / "sky130hd" / nickname / "base" / "6_report.log"
+    report_log.parent.mkdir(parents=True)
+    report_log.write_text("Design area 1234.50 u^2 41.25% utilization.\n")
+    runner = ORFSRunner(orfs_dir=tmp_path, platform="sky130hd", workspace=tmp_path / "work")
+
+    area = runner._find_physical_area(
+        flow,
+        f"designs/sky130hd/{nickname}/config.mk",
+    )
+
+    assert area["design_area_um2"] == pytest.approx(1234.5)
+    assert area["utilization_percent"] == pytest.approx(41.25)
+    assert Path(area["path"]) == report_log

@@ -4,9 +4,9 @@ set -euo pipefail
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VLSI_TOOLS_DIR="${GLI_VLSI_TOOLS_DIR:-/mnt/d/vlsi_tools}"
 ORFS_DIR="${ORFS_DIR:-${VLSI_TOOLS_DIR}/OpenROAD-flow-scripts}"
-OPENROAD_EXE="${OPENROAD_EXE:-/usr/local/bin/openroad}"
-YOSYS_EXE="${YOSYS_EXE:-${VLSI_TOOLS_DIR}/yosys/yosys}"
-PDK_ROOT="${PDK_ROOT:-${VLSI_TOOLS_DIR}/open_pdks/sky130}"
+OPENROAD_EXE="${OPENROAD_EXE:-}"
+YOSYS_EXE="${YOSYS_EXE:-}"
+PDK_ROOT="${PDK_ROOT:-}"
 ORFS_PLATFORM="${ORFS_PLATFORM:-sky130hd}"
 
 fail() {
@@ -14,11 +14,33 @@ fail() {
   exit 1
 }
 
-[[ -x "$OPENROAD_EXE" ]] || fail "OpenROAD executable not found: $OPENROAD_EXE"
-[[ -x "$YOSYS_EXE" ]] || fail "Yosys executable not found: $YOSYS_EXE"
+if [[ -z "$OPENROAD_EXE" ]]; then
+  OPENROAD_EXE="$(command -v openroad || true)"
+fi
+if [[ -z "$OPENROAD_EXE" && -x /usr/local/bin/openroad ]]; then
+  OPENROAD_EXE=/usr/local/bin/openroad
+fi
+if [[ -z "$YOSYS_EXE" ]]; then
+  YOSYS_EXE="$(command -v yosys || true)"
+fi
+if [[ -z "$YOSYS_EXE" && -x "${VLSI_TOOLS_DIR}/yosys/yosys" ]]; then
+  YOSYS_EXE="${VLSI_TOOLS_DIR}/yosys/yosys"
+fi
+if [[ -z "$PDK_ROOT" && -d "${VLSI_TOOLS_DIR}/open_pdks/sky130" ]]; then
+  PDK_ROOT="${VLSI_TOOLS_DIR}/open_pdks/sky130"
+fi
+
+[[ -n "$OPENROAD_EXE" && -x "$OPENROAD_EXE" ]] || fail "OpenROAD executable not found; set OPENROAD_EXE or add it to PATH."
+[[ -n "$YOSYS_EXE" && -x "$YOSYS_EXE" ]] || fail "Yosys executable not found; set YOSYS_EXE or add it to PATH."
 command -v make >/dev/null || fail "GNU Make is required in WSL."
 command -v git >/dev/null || fail "Git is required in WSL."
 command -v python3 >/dev/null || fail "Python 3 is required in WSL."
+
+YOSYS_VERSION="$($YOSYS_EXE -V 2>&1 | head -n 1)"
+if [[ ! "$YOSYS_VERSION" =~ Yosys[[:space:]]+([0-9]+)\.([0-9]+) ]] \
+    || (( 10#${BASH_REMATCH[1]:-0} == 0 && 10#${BASH_REMATCH[2]:-0} < 67 )); then
+  fail "Yosys >= 0.67 is required for the built-in Slang SystemVerilog frontend; found: $YOSYS_VERSION"
+fi
 
 if [[ ! -f "$ORFS_DIR/flow/Makefile" ]]; then
   mkdir -p "$(dirname "$ORFS_DIR")"
@@ -47,7 +69,7 @@ fi
 printf 'OpenROAD: '
 "$OPENROAD_EXE" -version 2>&1 | head -n 1
 printf 'Yosys: '
-"$YOSYS_EXE" -V 2>&1 | head -n 1
+printf '%s\n' "$YOSYS_VERSION"
 printf 'ORFS: %s\n' "$ORFS_DIR"
 printf 'Platform: %s\n' "$ORFS_PLATFORM"
 printf 'PDK root: %s\n' "$PDK_ROOT"

@@ -251,8 +251,15 @@ def build_from_opensta_paths(
                 "startpoint": path.source,
                 "endpoint": path.destination,
                 "slack_ns": path.slack_ns,
+                "arrival_ns": path.requirement_ns - path.slack_ns,
+                "required_ns": path.requirement_ns,
+                "data_delay_ns": path.data_path_delay_ns,
+                "logic_delay_ns": path.logic_delay_ns,
+                "route_delay_ns": path.route_delay_ns,
+                "logic_levels": path.logic_levels,
                 "status": path.status,
                 "path_type": path.path_type,
+                "path_group": path.path_group,
             },
         )
         seg.add_node(path_node)

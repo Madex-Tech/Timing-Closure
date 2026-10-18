@@ -70,11 +70,26 @@ def parse_openroad_timing(report_text: str) -> dict:
     ))
 
     # Preserve each path status: rounded zero-slack violations still count.
-    slack_pattern = re.compile(r"slack\s+\((MET|VIOLATED)\)\s+([-\d.]+)")
-    slack_records = [
-        (match.group(1), float(match.group(2)))
-        for match in slack_pattern.finditer(report_text)
-    ]
+    # OpenROAD has emitted both `slack (MET) 1.23` and
+    # `1.23 slack (MET)` across ORFS releases.  Accept both orders so a
+    # successful older physical run cannot be mistaken for missing timing.
+    slack_records: list[tuple[str, float]] = []
+    for pattern in (
+        re.compile(
+            r"slack\s+\((?P<status>MET|VIOLATED)\)\s+"
+            r"(?P<value>[-+]?\d+(?:\.\d+)?)",
+            re.IGNORECASE,
+        ),
+        re.compile(
+            r"(?P<value>[-+]?\d+(?:\.\d+)?)\s+slack\s+"
+            r"\((?P<status>MET|VIOLATED)\)",
+            re.IGNORECASE,
+        ),
+    ):
+        slack_records.extend(
+            (match.group("status").upper(), float(match.group("value")))
+            for match in pattern.finditer(report_text)
+        )
     slacks = [slack for _, slack in slack_records]
 
     # Parse summary formats: wns max X.XXX, tns max X.XXX, and
@@ -88,7 +103,7 @@ def parse_openroad_timing(report_text: str) -> dict:
         r"\btns\s+(?:max\s+)?([-]?\d+\.?\d*)", report_text, re.IGNORECASE
     )]
     worst_slack_values = [float(value) for value in re.findall(
-        r"worst slack max\s+([-]?\d+\.?\d*)", report_text, re.IGNORECASE
+        r"worst slack(?:\s+max)?\s+([-+]?\d+\.?\d*)", report_text, re.IGNORECASE
     )]
     summary_wns = min(summary_wns_values) if summary_wns_values else None
     summary_tns = min(summary_tns_values) if summary_tns_values else None
@@ -166,17 +181,27 @@ def parse_openroad_timing(report_text: str) -> dict:
         path = {}
         sp = re.search(r"Startpoint:\s*(\S+)", block)
         ep = re.search(r"Endpoint:\s*(\S+)", block)
-        sl = re.search(r"slack\s+\(\w+\)\s+([-\d.]+)", block)
-        dp = re.search(r"data arrival time\s+([\d.]+)", block)
+        sl = re.search(
+            r"(?:slack\s+\(\w+\)\s+([-+]?\d+(?:\.\d+)?)|"
+            r"([-+]?\d+(?:\.\d+)?)\s+slack\s+\(\w+\))",
+            block,
+            re.IGNORECASE,
+        )
+        dp = re.search(
+            r"(?:data arrival time\s+([-+]?\d+(?:\.\d+)?)|"
+            r"([-+]?\d+(?:\.\d+)?)\s+data arrival time)",
+            block,
+            re.IGNORECASE,
+        )
 
         if sp:
             path["source"] = sp.group(1)
         if ep:
             path["destination"] = ep.group(1)
         if sl:
-            path["slack_ns"] = float(sl.group(1))
+            path["slack_ns"] = float(sl.group(1) or sl.group(2))
         if dp:
-            path["data_arrival_ns"] = float(dp.group(1))
+            path["data_arrival_ns"] = float(dp.group(1) or dp.group(2))
 
         # Count logic levels (cell delay lines)
         cell_lines = re.findall(r"^\s+[\d.]+\s+[\d.]+\s+\S+\s+\(.+\)$", block, re.MULTILINE)
@@ -213,7 +238,12 @@ def extract_critical_paths(report_text: str, max_paths: int = 3) -> str:
     for block in selected:
         lines = block.splitlines()
         for index, line in enumerate(lines):
-            if re.match(r"^\s*slack\s+\((?:MET|VIOLATED)\)", line, re.IGNORECASE):
+            if re.match(
+                r"^\s*(?:slack\s+\((?:MET|VIOLATED)\)|"
+                r"[-+]?\d+(?:\.\d+)?\s+slack\s+\((?:MET|VIOLATED)\))",
+                line,
+                re.IGNORECASE,
+            ):
                 lines = lines[:index + 1]
                 break
         trimmed.append("\n".join(lines).strip())
@@ -435,6 +465,9 @@ class ORFSRunResult:
     reported_corners: list[str] = field(default_factory=list)
     timing_report_path: str = ""
     timing_report_text: str = ""
+    design_area_um2: float | None = None
+    utilization_percent: float | None = None
+    area_report_path: str = ""
     log: str = ""
     runtime_seconds: float = 0.0
     error: str = ""
@@ -493,7 +526,9 @@ class ORFSRunner:
 
         self.platform = self.platform or "sky130hd"
         if not self.pdk_root and self.platform.startswith("sky130"):
-            self.pdk_root = "/mnt/d/vlsi_tools/open_pdks/sky130"
+            default_sky130_pdk = Path("/mnt/d/vlsi_tools/open_pdks/sky130")
+            if default_sky130_pdk.is_dir():
+                self.pdk_root = str(default_sky130_pdk)
 
         self.writer = ConstraintWriter(tool="orfs")
 
@@ -577,7 +612,7 @@ class ORFSRunner:
         status["openroad_runnable"] = bool(status["openroad_version"])
         yosys_version = re.search(r"Yosys\s+(\d+)\.(\d+)", status["yosys_version"])
         status["yosys_version_ok"] = bool(
-            yosys_version and tuple(map(int, yosys_version.groups())) >= (0, 58)
+            yosys_version and tuple(map(int, yosys_version.groups())) >= (0, 67)
         )
         if self.orfs_dir:
             status["orfs_dir"] = str(self.orfs_dir)
@@ -788,6 +823,7 @@ class ORFSRunner:
                     stage_reached="finish",
                 )
 
+            physical_area = self._find_physical_area(flow_dir, relative_config)
             return ORFSRunResult(
                 success=True,
                 wns_ns=timing.get("wns_ns", 0.0),
@@ -799,6 +835,9 @@ class ORFSRunner:
                 reported_corners=timing.get("reported_corners", []),
                 timing_report_path=timing.get("path", ""),
                 timing_report_text=timing.get("text", ""),
+                design_area_um2=physical_area.get("design_area_um2"),
+                utilization_percent=physical_area.get("utilization_percent"),
+                area_report_path=physical_area.get("path", ""),
                 log=(result.stdout + result.stderr)[-4000:],
                 runtime_seconds=elapsed,
                 stage_reached="finish",
@@ -928,6 +967,49 @@ class ORFSRunner:
                         return parsed
 
         return {"wns_ns": 0.0, "tns_ns": 0.0, "path": "", "text": ""}
+
+    def _find_physical_area(self, flow_dir: Path, design_config: str) -> dict:
+        """Read placed standard-cell area and utilization from a physical log."""
+        config_path = flow_dir / design_config
+        nickname, platform = parse_orfs_design_identity(
+            config_path.read_text() if config_path.exists() else "",
+            self.platform,
+        )
+        log_dir = flow_dir / "logs" / platform / nickname / "base"
+        if not log_dir.is_dir():
+            return {}
+
+        preferred = [
+            log_dir / "6_report.log",
+            log_dir / "5_2_route.log",
+            log_dir / "5_1_grt.log",
+            log_dir / "4_1_cts.log",
+            log_dir / "3_5_place_dp.log",
+        ]
+        candidates = [path for path in preferred if path.is_file()]
+        candidates.extend(
+            path for path in sorted(log_dir.glob("*.log"), reverse=True)
+            if path not in candidates
+        )
+        pattern = re.compile(
+            r"design\s+area\s+([0-9.eE+-]+)\s+(?:u|um|µm|μm)\^?2"
+            r"(?:\s+([0-9.eE+-]+)%\s+utilization)?",
+            re.IGNORECASE,
+        )
+        for path in candidates:
+            text = path.read_text(errors="replace")
+            matches = list(pattern.finditer(text))
+            if not matches:
+                continue
+            match = matches[-1]
+            return {
+                "design_area_um2": float(match.group(1)),
+                "utilization_percent": (
+                    float(match.group(2)) if match.group(2) is not None else None
+                ),
+                "path": str(path),
+            }
+        return {}
 
     def _identify_failed_stage(self, output: str) -> str:
         """Identify which ORFS stage failed from the log."""

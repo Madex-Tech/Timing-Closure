@@ -1,17 +1,15 @@
 """
 Unified LLM client factory — creates callable(system, user) -> str
-for any supported provider.
-
-All endpoints go through AICredits.in (OpenAI-compatible gateway).
-One API key, one billing — models from Google, Qwen, DeepSeek, etc.
+for any supported provider, including native Google Gemini and the
+AICredits.in OpenAI-compatible gateway.
 
 Usage:
-  1. Put your key in vlsi-agents/.env:  AICREDITS_API_KEY=sk-...
+  1. Put GEMINI_API_KEY or AICREDITS_API_KEY in the project-local .env.
   2. The factory auto-loads it on import.
 
 Supports:
-  - AICredits.in (primary — all models via OpenAI-compatible endpoint)
-  - Native Google Gemini (fallback)
+  - Native Google Gemini
+  - AICredits.in (models via an OpenAI-compatible endpoint)
   - OpenAI / Anthropic (if needed)
   - Deterministic fallback (no API key)
 """
@@ -218,6 +216,15 @@ def _make_openai_caller(ep: LLMEndpoint) -> LLMCaller:
 def _make_gemini_caller(ep: LLMEndpoint) -> LLMCaller:
     """Native Google Gemini API caller."""
 
+    generation_config: dict[str, int | float] = {
+        "maxOutputTokens": ep.max_tokens,
+    }
+    # Gemini 3+ removed legacy sampling parameters such as temperature.
+    # Keep it for older endpoints only, where it remains supported.
+    model_generation = re.match(r"^gemini-(\d+)(?:[.-])", ep.model)
+    if not model_generation or int(model_generation.group(1)) < 3:
+        generation_config["temperature"] = ep.temperature
+
     def call(system_prompt: str, user_prompt: str) -> str:
         import urllib.request
 
@@ -225,10 +232,7 @@ def _make_gemini_caller(ep: LLMEndpoint) -> LLMCaller:
         body = json.dumps({
             "system_instruction": {"parts": [{"text": system_prompt}]},
             "contents": [{"parts": [{"text": user_prompt}]}],
-            "generationConfig": {
-                "temperature": ep.temperature,
-                "maxOutputTokens": ep.max_tokens,
-            },
+            "generationConfig": generation_config,
         }).encode()
 
         headers = {
