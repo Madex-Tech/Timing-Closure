@@ -1,0 +1,43 @@
+{
+  "iteration": 1,
+  "changes": {
+    "type": "AI"
+  },
+  "clock_period_ns": 10.0,
+  "wns_ns": 5.38,
+  "tns_ns": 0.0,
+  "timing_report": {
+    "source_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+    "snapshot_path": "/mnt/d/Projects/Timing-Closure/gli_flow_runs/uart/iter_1/physical_timing.rpt",
+    "size_bytes": 27441,
+    "sha256": "7ca10e7453c1bc8a2af9551151c027f7ac92ec2867fc3163274394a9cf019036"
+  },
+  "ai_rtl_changes": [
+    {
+      "type": "mux_optimize",
+      "module": "uart_tx",
+      "description": "Precompute prescale reload values using sized bit vectors, size decrement literals, and eliminate redundant inverted register feedback on s_axis_tready_reg.",
+      "priority": 1
+    },
+    {
+      "type": "mux_optimize",
+      "module": "uart_rx",
+      "description": "Precompute prescaler reload expressions with explicit 19-bit sizing, eliminate unsized integer arithmetic, and simplify nested comparator chains.",
+      "priority": 1
+    }
+  ],
+  "ai_constraint_changes": [
+    {
+      "param": "SYNTH_MAX_FANOUT",
+      "value": "12",
+      "category": "synthesis",
+      "rationale": "Several internal nets exhibit fanouts of 16-23, exceeding the sky130hd target limit of 16. Setting SYNTH_MAX_FANOUT to 12 forces ABC and synthesis buffer insertion, preventing transition degradation."
+    },
+    {
+      "param": "SYNTH_STRATEGY",
+      "value": "DELAY 0",
+      "category": "synthesis",
+      "rationale": "Instructs the synthesis engine (ABC) to focus on delay optimization and logic depth reduction rather than strictly packing for area."
+    }
+  ]
+}

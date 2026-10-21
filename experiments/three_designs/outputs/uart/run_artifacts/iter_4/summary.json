@@ -1,0 +1,15 @@
+{
+  "iteration": 4,
+  "changes": {
+    "type": "PnR"
+  },
+  "clock_period_ns": 10.0,
+  "wns_ns": 5.38,
+  "tns_ns": 0.0,
+  "timing_report": {
+    "source_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+    "snapshot_path": "/mnt/d/Projects/Timing-Closure/gli_flow_runs/uart/iter_4/physical_timing.rpt",
+    "size_bytes": 27441,
+    "sha256": "7ca10e7453c1bc8a2af9551151c027f7ac92ec2867fc3163274394a9cf019036"
+  }
+}

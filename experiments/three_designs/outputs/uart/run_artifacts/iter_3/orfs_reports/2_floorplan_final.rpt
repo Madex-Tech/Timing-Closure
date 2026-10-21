@@ -1,0 +1,255 @@
+
+==========================================================================
+floorplan final report_tns
+--------------------------------------------------------------------------
+tns 0.00
+
+==========================================================================
+floorplan final report_wns
+--------------------------------------------------------------------------
+wns 0.00
+
+==========================================================================
+floorplan final report_worst_slack
+--------------------------------------------------------------------------
+worst slack 5.47
+
+==========================================================================
+floorplan final report_checks -path_delay min
+--------------------------------------------------------------------------
+Startpoint: rxd (input port clocked by core_clock)
+Endpoint: uart_rx_inst.rxd_reg$_SDFF_PP1_
+          (rising edge-triggered flip-flop clocked by core_clock)
+Path Group: core_clock
+Path Type: min
+
+Fanout     Cap    Slew   Delay    Time   Description
+-----------------------------------------------------------------------------
+                  0.10    0.00    0.00   clock core_clock (rise edge)
+                          0.00    0.00   clock network delay (ideal)
+                          0.20    0.20 ^ input external delay
+     1    0.00    0.10    0.00    0.20 ^ rxd (in)
+                                         rxd (net)
+                  0.10    0.00    0.20 ^ _600_/B (sky130_fd_sc_hd__or2_2)
+     1    0.00    0.02    0.11    0.31 ^ _600_/X (sky130_fd_sc_hd__or2_2)
+                                         _129_ (net)
+                  0.02    0.00    0.31 ^ uart_rx_inst.rxd_reg$_SDFF_PP1_/D (sky130_fd_sc_hd__dfxtp_1)
+                                  0.31   data arrival time
+
+                  0.10    0.00    0.00   clock core_clock (rise edge)
+                          0.00    0.00   clock network delay (ideal)
+                          0.10    0.10   clock uncertainty
+                          0.00    0.10   clock reconvergence pessimism
+                                  0.10 ^ uart_rx_inst.rxd_reg$_SDFF_PP1_/CLK (sky130_fd_sc_hd__dfxtp_1)
+                         -0.02    0.08   library hold time
+                                  0.08   data required time
+-----------------------------------------------------------------------------
+                                  0.08   data required time
+                                 -0.31   data arrival time
+-----------------------------------------------------------------------------
+                                  0.23   slack (MET)
+
+
+
+==========================================================================
+floorplan final report_checks -path_delay max
+--------------------------------------------------------------------------
+Startpoint: prescale[0] (input port clocked by core_clock)
+Endpoint: uart_rx_inst.prescale_reg[17]$_SDFFE_PP0P_
+          (rising edge-triggered flip-flop clocked by core_clock)
+Path Group: core_clock
+Path Type: max
+
+Fanout     Cap    Slew   Delay    Time   Description
+-----------------------------------------------------------------------------
+                  0.10    0.00    0.00   clock core_clock (rise edge)
+                          0.00    0.00   clock network delay (ideal)
+                          1.00    1.00 ^ input external delay
+     2    0.00    0.10    0.00    1.00 ^ prescale[0] (in)
+                                         prescale[0] (net)
+                  0.10    0.00    1.00 ^ _505_/A (sky130_fd_sc_hd__inv_1)
+     3    0.01    0.05    0.07    1.07 v _505_/Y (sky130_fd_sc_hd__inv_1)
+                                         _073_ (net)
+                  0.05    0.00    1.07 v _908_/A (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.19    1.26 v _908_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _477_ (net)
+                  0.04    0.00    1.26 v _906_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    1.44 v _906_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _475_ (net)
+                  0.04    0.00    1.44 v _904_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    1.61 v _904_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _473_ (net)
+                  0.04    0.00    1.61 v _902_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    1.78 v _902_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _471_ (net)
+                  0.04    0.00    1.78 v _900_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    1.95 v _900_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _469_ (net)
+                  0.04    0.00    1.95 v _898_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    2.12 v _898_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _468_ (net)
+                  0.04    0.00    2.12 v _897_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    2.29 v _897_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _466_ (net)
+                  0.04    0.00    2.29 v _894_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    2.47 v _894_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _465_ (net)
+                  0.04    0.00    2.47 v _893_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    2.64 v _893_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _464_ (net)
+                  0.04    0.00    2.64 v _892_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    2.81 v _892_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _463_ (net)
+                  0.04    0.00    2.81 v _890_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    2.98 v _890_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _462_ (net)
+                  0.04    0.00    2.98 v _889_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    3.15 v _889_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _461_ (net)
+                  0.04    0.00    3.15 v _887_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    3.32 v _887_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _459_ (net)
+                  0.04    0.00    3.32 v _885_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    3.49 v _885_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _458_ (net)
+                  0.04    0.00    3.49 v _884_/B (sky130_fd_sc_hd__ha_1)
+     2    0.01    0.06    0.28    3.77 ^ _884_/SUM (sky130_fd_sc_hd__ha_1)
+                                         _021_ (net)
+                  0.06    0.00    3.77 ^ _660_/A (sky130_fd_sc_hd__inv_1)
+     2    0.00    0.03    0.04    3.82 v _660_/Y (sky130_fd_sc_hd__inv_1)
+                                         _293_ (net)
+                  0.03    0.00    3.82 v _661_/A2 (sky130_fd_sc_hd__o21ai_0)
+     1    0.00    0.13    0.13    3.94 ^ _661_/Y (sky130_fd_sc_hd__o21ai_0)
+                                         _294_ (net)
+                  0.13    0.00    3.94 ^ _663_/B1 (sky130_fd_sc_hd__a22oi_1)
+     1    0.00    0.08    0.08    4.02 v _663_/Y (sky130_fd_sc_hd__a22oi_1)
+                                         _296_ (net)
+                  0.08    0.00    4.02 v _668_/A1 (sky130_fd_sc_hd__o211a_1)
+     1    0.00    0.03    0.22    4.24 v _668_/X (sky130_fd_sc_hd__o211a_1)
+                                         _142_ (net)
+                  0.03    0.00    4.24 v uart_rx_inst.prescale_reg[17]$_SDFFE_PP0P_/D (sky130_fd_sc_hd__dfxtp_1)
+                                  4.24   data arrival time
+
+                  0.10   10.00   10.00   clock core_clock (rise edge)
+                          0.00   10.00   clock network delay (ideal)
+                         -0.20    9.80   clock uncertainty
+                          0.00    9.80   clock reconvergence pessimism
+                                  9.80 ^ uart_rx_inst.prescale_reg[17]$_SDFFE_PP0P_/CLK (sky130_fd_sc_hd__dfxtp_1)
+                         -0.09    9.71   library setup time
+                                  9.71   data required time
+-----------------------------------------------------------------------------
+                                  9.71   data required time
+                                 -4.24   data arrival time
+-----------------------------------------------------------------------------
+                                  5.47   slack (MET)
+
+
+
+==========================================================================
+floorplan final report_checks -unconstrained
+--------------------------------------------------------------------------
+Startpoint: prescale[0] (input port clocked by core_clock)
+Endpoint: uart_rx_inst.prescale_reg[17]$_SDFFE_PP0P_
+          (rising edge-triggered flip-flop clocked by core_clock)
+Path Group: core_clock
+Path Type: max
+
+Fanout     Cap    Slew   Delay    Time   Description
+-----------------------------------------------------------------------------
+                  0.10    0.00    0.00   clock core_clock (rise edge)
+                          0.00    0.00   clock network delay (ideal)
+                          1.00    1.00 ^ input external delay
+     2    0.00    0.10    0.00    1.00 ^ prescale[0] (in)
+                                         prescale[0] (net)
+                  0.10    0.00    1.00 ^ _505_/A (sky130_fd_sc_hd__inv_1)
+     3    0.01    0.05    0.07    1.07 v _505_/Y (sky130_fd_sc_hd__inv_1)
+                                         _073_ (net)
+                  0.05    0.00    1.07 v _908_/A (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.19    1.26 v _908_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _477_ (net)
+                  0.04    0.00    1.26 v _906_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    1.44 v _906_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _475_ (net)
+                  0.04    0.00    1.44 v _904_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    1.61 v _904_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _473_ (net)
+                  0.04    0.00    1.61 v _902_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    1.78 v _902_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _471_ (net)
+                  0.04    0.00    1.78 v _900_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    1.95 v _900_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _469_ (net)
+                  0.04    0.00    1.95 v _898_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    2.12 v _898_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _468_ (net)
+                  0.04    0.00    2.12 v _897_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    2.29 v _897_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _466_ (net)
+                  0.04    0.00    2.29 v _894_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    2.47 v _894_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _465_ (net)
+                  0.04    0.00    2.47 v _893_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    2.64 v _893_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _464_ (net)
+                  0.04    0.00    2.64 v _892_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    2.81 v _892_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _463_ (net)
+                  0.04    0.00    2.81 v _890_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    2.98 v _890_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _462_ (net)
+                  0.04    0.00    2.98 v _889_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    3.15 v _889_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _461_ (net)
+                  0.04    0.00    3.15 v _887_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    3.32 v _887_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _459_ (net)
+                  0.04    0.00    3.32 v _885_/B (sky130_fd_sc_hd__ha_1)
+     1    0.00    0.04    0.17    3.49 v _885_/COUT (sky130_fd_sc_hd__ha_1)
+                                         _458_ (net)
+                  0.04    0.00    3.49 v _884_/B (sky130_fd_sc_hd__ha_1)
+     2    0.01    0.06    0.28    3.77 ^ _884_/SUM (sky130_fd_sc_hd__ha_1)
+                                         _021_ (net)
+                  0.06    0.00    3.77 ^ _660_/A (sky130_fd_sc_hd__inv_1)
+     2    0.00    0.03    0.04    3.82 v _660_/Y (sky130_fd_sc_hd__inv_1)
+                                         _293_ (net)
+                  0.03    0.00    3.82 v _661_/A2 (sky130_fd_sc_hd__o21ai_0)
+     1    0.00    0.13    0.13    3.94 ^ _661_/Y (sky130_fd_sc_hd__o21ai_0)
+                                         _294_ (net)
+                  0.13    0.00    3.94 ^ _663_/B1 (sky130_fd_sc_hd__a22oi_1)
+     1    0.00    0.08    0.08    4.02 v _663_/Y (sky130_fd_sc_hd__a22oi_1)
+                                         _296_ (net)
+                  0.08    0.00    4.02 v _668_/A1 (sky130_fd_sc_hd__o211a_1)
+     1    0.00    0.03    0.22    4.24 v _668_/X (sky130_fd_sc_hd__o211a_1)
+                                         _142_ (net)
+                  0.03    0.00    4.24 v uart_rx_inst.prescale_reg[17]$_SDFFE_PP0P_/D (sky130_fd_sc_hd__dfxtp_1)
+                                  4.24   data arrival time
+
+                  0.10   10.00   10.00   clock core_clock (rise edge)
+                          0.00   10.00   clock network delay (ideal)
+                         -0.20    9.80   clock uncertainty
+                          0.00    9.80   clock reconvergence pessimism
+                                  9.80 ^ uart_rx_inst.prescale_reg[17]$_SDFFE_PP0P_/CLK (sky130_fd_sc_hd__dfxtp_1)
+                         -0.09    9.71   library setup time
+                                  9.71   data required time
+-----------------------------------------------------------------------------
+                                  9.71   data required time
+                                 -4.24   data arrival time
+-----------------------------------------------------------------------------
+                                  5.47   slack (MET)
+
+
+
+==========================================================================
+floorplan final report_power
+--------------------------------------------------------------------------
+Group                  Internal  Switching    Leakage      Total
+                          Power      Power      Power      Power (Watts)
+----------------------------------------------------------------
+Sequential             4.36e-04   6.92e-05   6.61e-10   5.05e-04  44.6%
+Combinational          3.40e-04   2.88e-04   1.33e-09   6.28e-04  55.4%
+Clock                  0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%
+Macro                  0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%
+Pad                    0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%
+----------------------------------------------------------------
+Total                  7.76e-04   3.57e-04   1.99e-09   1.13e-03 100.0%
+                          68.5%      31.5%       0.0%

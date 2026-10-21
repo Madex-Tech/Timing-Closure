@@ -1,0 +1,108 @@
+
+6. Printing statistics.
+
+=== $paramod\uart_tx\DATA_WIDTH=s32'00000000000000000000000000001000 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      150 wires
+      201 wire bits
+       14 public wires
+       65 public wire bits
+        8 ports
+       30 port bits
+      171 cells
+       30   $_ANDNOT_
+       18   $_AND_
+        9   $_DFFE_PP_
+       13   $_MUX_
+       23   $_NAND_
+        8   $_NOR_
+        3   $_NOT_
+        5   $_ORNOT_
+        3   $_OR_
+       25   $_SDFFE_PP0P_
+        1   $_SDFFE_PP1P_
+       18   $_XNOR_
+       15   $_XOR_
+
+=== $paramod\uart_rx\DATA_WIDTH=s32'00000000000000000000000000001000 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      224 wires
+      281 wire bits
+       19 public wires
+       76 public wire bits
+       10 ports
+       32 port bits
+      249 cells
+       26   $_ANDNOT_
+       40   $_AND_
+        6   $_MUX_
+       34   $_NAND_
+       16   $_NOR_
+        6   $_NOT_
+       11   $_ORNOT_
+       35   $_OR_
+        8   $_SDFFCE_PP0P_
+       32   $_SDFFE_PP0P_
+        3   $_SDFF_PP0_
+        1   $_SDFF_PP1_
+       25   $_XNOR_
+        6   $_XOR_
+
+=== uart ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       15 wires
+       44 wire bits
+       15 public wires
+       44 public wire bits
+       15 ports
+       44 port bits
+        2 submodules
+        1   $paramod\uart_rx\DATA_WIDTH=s32'00000000000000000000000000001000
+        1   $paramod\uart_tx\DATA_WIDTH=s32'00000000000000000000000000001000
+
+=== design hierarchy ===
+
+        +----------Count including submodules.
+        | 
+      420 uart
+      249 $paramod\uart_rx\DATA_WIDTH=s32'00000000000000000000000000001000
+      171 $paramod\uart_tx\DATA_WIDTH=s32'00000000000000000000000000001000
+
+        +----------Count including submodules.
+        | 
+      389 wires
+      526 wire bits
+       48 public wires
+      185 public wire bits
+       33 ports
+      106 port bits
+        - memories
+        - memory bits
+        - processes
+      420 cells
+       56   $_ANDNOT_
+       58   $_AND_
+        9   $_DFFE_PP_
+       19   $_MUX_
+       57   $_NAND_
+       24   $_NOR_
+        9   $_NOT_
+       16   $_ORNOT_
+       38   $_OR_
+        8   $_SDFFCE_PP0P_
+       57   $_SDFFE_PP0P_
+        1   $_SDFFE_PP1P_
+        3   $_SDFF_PP0_
+        1   $_SDFF_PP1_
+       43   $_XNOR_
+       21   $_XOR_
+        2 submodules
+        1   $paramod\uart_rx\DATA_WIDTH=s32'00000000000000000000000000001000
+        1   $paramod\uart_tx\DATA_WIDTH=s32'00000000000000000000000000001000
+

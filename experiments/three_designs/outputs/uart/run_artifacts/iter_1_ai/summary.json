@@ -1,0 +1,16 @@
+{
+  "mode": "ai",
+  "clock_period_ns": 10.0,
+  "rtl_changes": [
+    "mux_optimize",
+    "mux_optimize"
+  ],
+  "constraint_changes": {
+    "SYNTH_MAX_FANOUT": "12",
+    "SYNTH_STRATEGY": "DELAY 0"
+  },
+  "applied_rtl_files": [],
+  "config_changed": true,
+  "sdc_changed": false,
+  "ignored_sdc_change_count": 0
+}

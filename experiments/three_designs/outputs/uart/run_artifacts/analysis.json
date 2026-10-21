@@ -1,0 +1,111 @@
+{
+  "design_name": "uart",
+  "top_module": "uart",
+  "rtl_files": [
+    "/mnt/d/Projects/Timing-Closure/experiments/three_designs/uart/rtl/uart.v",
+    "/mnt/d/Projects/Timing-Closure/experiments/three_designs/uart/rtl/uart_rx.v",
+    "/mnt/d/Projects/Timing-Closure/experiments/three_designs/uart/rtl/uart_tx.v"
+  ],
+  "errors": [],
+  "fanout": {
+    "total_nets": 258,
+    "max_fanout": 44,
+    "avg_fanout": 2.255813953488372,
+    "high_fanout_count": 6,
+    "high_fanout_nets": [
+      {
+        "net": "clk",
+        "fanout": 44,
+        "driver": ""
+      },
+      {
+        "net": "rst",
+        "fanout": 37,
+        "driver": ""
+      },
+      {
+        "net": "$abc$3202$new_n133",
+        "fanout": 23,
+        "driver": ""
+      },
+      {
+        "net": "$abc$3202$new_n125",
+        "fanout": 19,
+        "driver": ""
+      },
+      {
+        "net": "$abc$3202$auto$simple.cc:210:make_patterns_logic$433",
+        "fanout": 19,
+        "driver": ""
+      },
+      {
+        "net": "$abc$3202$new_n103",
+        "fanout": 16,
+        "driver": ""
+      }
+    ],
+    "distribution": {
+      "1": 143,
+      "2-4": 100,
+      "5-8": 8,
+      "9-16": 2,
+      "17-32": 3,
+      "33-64": 2,
+      "65+": 0
+    }
+  },
+  "logic_depth": {
+    "max_depth": 20,
+    "avg_depth": 13.333333333333334,
+    "deep_paths": [
+      {
+        "depth": 20,
+        "description": "Longest topological path in $paramod\\uart_tx\\DATA_WIDTH=s32'00000000000000000000000000001000 (length=20):"
+      },
+      {
+        "depth": 19,
+        "description": "Longest topological path in $paramod\\uart_rx\\DATA_WIDTH=s32'00000000000000000000000000001000 (length=19):"
+      },
+      {
+        "depth": 1,
+        "description": "Longest topological path in uart (length=1):"
+      }
+    ],
+    "histogram": {
+      "20": 1,
+      "19": 1,
+      "1": 1
+    }
+  },
+  "resources": {
+    "num_cells": 420,
+    "num_wires": 389,
+    "num_flops": 158,
+    "num_luts": 0,
+    "num_muxes": 38,
+    "num_memories": 0,
+    "memory_bits": 0,
+    "area_um2": 2100.0,
+    "cell_breakdown": {
+      "$_ANDNOT_": 56,
+      "$_AND_": 58,
+      "$_DFFE_PP_": 9,
+      "$_MUX_": 19,
+      "$_NAND_": 57,
+      "$_NOR_": 24,
+      "$_NOT_": 9,
+      "$_ORNOT_": 16,
+      "$_OR_": 38,
+      "$_SDFFE_PP0P_": 57,
+      "$_SDFFE_PP1P_": 1,
+      "$_XNOR_": 43,
+      "$_XOR_": 21,
+      "$_SDFFCE_PP0P_": 8,
+      "$_SDFF_PP0_": 3,
+      "$_SDFF_PP1_": 1,
+      "$paramod\\uart_rx\\DATA_WIDTH=s32'00000000000000000000000000001000": 1,
+      "$paramod\\uart_tx\\DATA_WIDTH=s32'00000000000000000000000000001000": 1
+    },
+    "module_breakdown": {}
+  }
+}

@@ -1,0 +1,52 @@
+7. Executing LTP pass (find longest path).
+
+Longest topological path in $paramod\uart_tx\DATA_WIDTH=s32'00000000000000000000000000001000 (length=20):
+    0: \prescale_reg [1]
+    1: $abc$3065$new_n100 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3067)
+    2: $abc$3065$new_n101 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3068)
+    3: $abc$3065$new_n102 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3069)
+    4: $abc$3065$new_n103 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3070)
+    5: $abc$3065$new_n104 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3071)
+    6: $abc$3065$new_n105 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3072)
+    7: $abc$3065$new_n106 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3073)
+    8: $abc$3065$new_n107 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3074)
+    9: $abc$3065$new_n108 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3075)
+   10: $abc$3065$new_n109 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3076)
+   11: $abc$3065$new_n110 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3077)
+   12: $abc$3065$new_n111 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3078)
+   13: $abc$3065$new_n112 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3079)
+   14: $abc$3065$new_n113 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3080)
+   15: $abc$3065$new_n114 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3081)
+   16: $abc$3065$new_n115 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3082)
+   17: $abc$3065$new_n117 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3084)
+   18: $abc$3065$new_n142 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3109)
+   19: $abc$3065$auto$simple.cc:210:make_patterns_logic$359 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3196)
+   20: $abc$3065$auto$simple.cc:210:make_patterns_logic$370 (via $abc$3065$auto$blifparse.cc:397:parse_blif$3199)
+   ff: \data_reg [6] (via $auto$ff.cc:337:slice$2262)
+
+Longest topological path in $paramod\uart_rx\DATA_WIDTH=s32'00000000000000000000000000001000 (length=19):
+    0: \prescale [1]
+    1: $abc$3202$new_n105 (via $abc$3202$auto$blifparse.cc:397:parse_blif$3231)
+    2: $abc$3202$new_n106 (via $abc$3202$auto$blifparse.cc:397:parse_blif$3232)
+    3: $abc$3202$new_n107 (via $abc$3202$auto$blifparse.cc:397:parse_blif$3233)
+    4: $abc$3202$new_n108 (via $abc$3202$auto$blifparse.cc:397:parse_blif$3234)
+    5: $abc$3202$new_n109 (via $abc$3202$auto$blifparse.cc:397:parse_blif$3235)
+    6: $abc$3202$new_n110 (via $abc$3202$auto$blifparse.cc:397:parse_blif$3236)
+    7: $abc$3202$new_n111 (via $abc$3202$auto$blifparse.cc:397:parse_blif$3237)
+    8: $abc$3202$new_n112 (via $abc$3202$auto$blifparse.cc:397:parse_blif$3238)
+    9: $abc$3202$new_n113 (via $abc$3202$auto$blifparse.cc:397:parse_blif$3239)
+   10: $abc$3202$new_n114 (via $abc$3202$auto$blifparse.cc:397:parse_blif$3240)
+   11: $abc$3202$new_n115 (via $abc$3202$auto$blifparse.cc:397:parse_blif$3241)
+   12: $abc$3202$new_n116 (via $abc$3202$auto$blifparse.cc:397:parse_blif$3242)
+   13: $abc$3202$new_n117 (via $abc$3202$auto$blifparse.cc:397:parse_blif$3243)
+   14: $abc$3202$new_n121 (via $abc$3202$auto$blifparse.cc:397:parse_blif$3247)
+   15: $abc$3202$new_n126 (via $abc$3202$auto$blifparse.cc:397:parse_blif$3252)
+   16: $abc$3202$new_n127 (via $abc$3202$auto$blifparse.cc:397:parse_blif$3253)
+   17: $abc$3202$new_n128 (via $abc$3202$auto$blifparse.cc:397:parse_blif$3254)
+   18: $abc$3202$new_n129 (via $abc$3202$auto$blifparse.cc:397:parse_blif$3255)
+   19: $abc$3202$procmux$261_Y[17] (via $abc$3202$auto$blifparse.cc:397:parse_blif$3256)
+   ff: \prescale_reg [17] (via $auto$ff.cc:337:slice$891)
+
+Longest topological path in uart (length=1):
+    0: \clk
+    1: \tx_busy (via uart_tx_inst)

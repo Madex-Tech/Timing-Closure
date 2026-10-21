@@ -1,0 +1,2523 @@
+{
+  "version": 6,
+  "mode": "rtl",
+  "execution_mode": "physical_pnr",
+  "physical_pnr_attempted": true,
+  "physical_pnr_completed": true,
+  "timing_closed_physical": true,
+  "gds_output": {
+    "path": "/mnt/d/Projects/Timing-Closure/gli_flow_runs/uart/gdsii/uart_v6_6_final.gds",
+    "size_bytes": 1105992,
+    "sha256": "e4b4960a804aaa3a2ee61dadf534fdca8a0def83e7af114d0797e799671a7841",
+    "best_iteration": 0
+  },
+  "signoff_status": "not_verified",
+  "ai_enabled": true,
+  "physical_platform": "sky130hd",
+  "orfs_design_nickname": "gli_uart_f7fc5feb73",
+  "physical_toolchain": {
+    "orfs_directory": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned",
+    "pdk_root": null,
+    "openroad_path": "/mnt/d/Projects/Timing-Closure/tools/openroad_local.sh",
+    "openroad_version": "v2.0-17598-ga008522d8",
+    "yosys_path": "/home/eashw/.local/gli-yosys-0.69/bin/yosys",
+    "yosys_version": "Yosys 0.69+post (git sha1 v0.69, Release, GNU /nix/store/j1938gsbvbhkyz4kbmvjk56r479mkw3s-gcc-wrapper-16.2.0/bin/g++ 16.2.0)",
+    "gnu_make_available": true
+  },
+  "multi_corner_analysis_requested": false,
+  "multi_corner_analysis_enabled": false,
+  "multi_corner_timing_evidence_complete": false,
+  "multi_corner_corners_expected": [],
+  "multi_corner_report_corner_names": [],
+  "multi_corner_report_labels_complete": false,
+  "multi_corner_corners_not_listed_in_report": [],
+  "timing_corner_libraries": [],
+  "design": "uart",
+  "rtl_files": [
+    "/mnt/d/Projects/Timing-Closure/experiments/three_designs/uart/rtl/uart.v",
+    "/mnt/d/Projects/Timing-Closure/experiments/three_designs/uart/rtl/uart_rx.v",
+    "/mnt/d/Projects/Timing-Closure/experiments/three_designs/uart/rtl/uart_tx.v"
+  ],
+  "rtl_inputs": [
+    {
+      "path": "/mnt/d/Projects/Timing-Closure/experiments/three_designs/uart/rtl/uart.v",
+      "size_bytes": 2883,
+      "sha256": "1c48c2443b644566f4bb3eeb46b5718d3a9e7aec06bf6eb22a7a86e506f5fa00"
+    },
+    {
+      "path": "/mnt/d/Projects/Timing-Closure/experiments/three_designs/uart/rtl/uart_rx.v",
+      "size_bytes": 4131,
+      "sha256": "1ea019ab90010e183aec0f56d245b7987239e17fade9d0a38953eb159c1048e2"
+    },
+    {
+      "path": "/mnt/d/Projects/Timing-Closure/experiments/three_designs/uart/rtl/uart_tx.v",
+      "size_bytes": 3192,
+      "sha256": "4c426fc5d89a71001346c3972b12af75157832df574c0801a8e85c13d6d2cb0d"
+    }
+  ],
+  "clock_period_ns_source": "cli_analysis_hint",
+  "physical_constraint_source": "input_sdc",
+  "input_sdc": {
+    "source_path": "/mnt/d/Projects/Timing-Closure/experiments/three_designs/uart/constraints.sdc",
+    "sha256": "edcdbc5f299b4bb2dabb8f7c9ced33fe0962d520ea70b3089815d5b6eb080450",
+    "staged_sha256": "edcdbc5f299b4bb2dabb8f7c9ced33fe0962d520ea70b3089815d5b6eb080450",
+    "snapshot_path": "results/uart_v6_input.sdc",
+    "authoritative_for_physical_runs": true
+  },
+  "clock_period_ns": 10.0,
+  "requested_clock_period_ns": 10.0,
+  "max_iterations_requested": 5,
+  "analysis_wns_ns": null,
+  "analysis": {
+    "design_name": "uart",
+    "top_module": "uart",
+    "rtl_files": [
+      "/mnt/d/Projects/Timing-Closure/experiments/three_designs/uart/rtl/uart.v",
+      "/mnt/d/Projects/Timing-Closure/experiments/three_designs/uart/rtl/uart_rx.v",
+      "/mnt/d/Projects/Timing-Closure/experiments/three_designs/uart/rtl/uart_tx.v"
+    ],
+    "errors": [],
+    "fanout": {
+      "total_nets": 258,
+      "max_fanout": 44,
+      "avg_fanout": 2.255813953488372,
+      "high_fanout_count": 6,
+      "high_fanout_nets": [
+        {
+          "net": "clk",
+          "fanout": 44,
+          "driver": ""
+        },
+        {
+          "net": "rst",
+          "fanout": 37,
+          "driver": ""
+        },
+        {
+          "net": "$abc$3202$new_n133",
+          "fanout": 23,
+          "driver": ""
+        },
+        {
+          "net": "$abc$3202$new_n125",
+          "fanout": 19,
+          "driver": ""
+        },
+        {
+          "net": "$abc$3202$auto$simple.cc:210:make_patterns_logic$433",
+          "fanout": 19,
+          "driver": ""
+        },
+        {
+          "net": "$abc$3202$new_n103",
+          "fanout": 16,
+          "driver": ""
+        }
+      ],
+      "distribution": {
+        "1": 143,
+        "2-4": 100,
+        "5-8": 8,
+        "9-16": 2,
+        "17-32": 3,
+        "33-64": 2,
+        "65+": 0
+      }
+    },
+    "logic_depth": {
+      "max_depth": 20,
+      "avg_depth": 13.333333333333334,
+      "deep_paths": [
+        {
+          "depth": 20,
+          "description": "Longest topological path in $paramod\\uart_tx\\DATA_WIDTH=s32'00000000000000000000000000001000 (length=20):"
+        },
+        {
+          "depth": 19,
+          "description": "Longest topological path in $paramod\\uart_rx\\DATA_WIDTH=s32'00000000000000000000000000001000 (length=19):"
+        },
+        {
+          "depth": 1,
+          "description": "Longest topological path in uart (length=1):"
+        }
+      ],
+      "histogram": {
+        "20": 1,
+        "19": 1,
+        "1": 1
+      }
+    },
+    "resources": {
+      "num_cells": 420,
+      "num_wires": 389,
+      "num_flops": 158,
+      "num_luts": 0,
+      "num_muxes": 38,
+      "num_memories": 0,
+      "memory_bits": 0,
+      "area_um2": 2100.0,
+      "cell_breakdown": {
+        "$_ANDNOT_": 56,
+        "$_AND_": 58,
+        "$_DFFE_PP_": 9,
+        "$_MUX_": 19,
+        "$_NAND_": 57,
+        "$_NOR_": 24,
+        "$_NOT_": 9,
+        "$_ORNOT_": 16,
+        "$_OR_": 38,
+        "$_SDFFE_PP0P_": 57,
+        "$_SDFFE_PP1P_": 1,
+        "$_XNOR_": 43,
+        "$_XOR_": 21,
+        "$_SDFFCE_PP0P_": 8,
+        "$_SDFF_PP0_": 3,
+        "$_SDFF_PP1_": 1,
+        "$paramod\\uart_rx\\DATA_WIDTH=s32'00000000000000000000000000001000": 1,
+        "$paramod\\uart_tx\\DATA_WIDTH=s32'00000000000000000000000000001000": 1
+      },
+      "module_breakdown": {}
+    }
+  },
+  "optimization_plan": {
+    "design_name": "uart",
+    "summary": "Synthesis analysis of the UART design on sky130hd reveals critical timing paths caused by logic depths of 20 and 19 in uart_tx and uart_rx respectively, along with 4 non-clock high-fanout nets exceeding the ASIC limit of 16. The high logic depth is primarily driven by unsized 32-bit arithmetic operations in expressions such as (prescale << 3) - 1 and (prescale << 2) - 2 coupled with 19-bit decrementers and deep nested comparator mux trees. Sizing all literals, sharing/precomputing the prescaler reload constants, removing combinational toggle feedback on ready lines, and setting synthesis max-fanout constraints will reduce logic depth below 13 and close timing comfortably within 10ns.",
+    "rtl_changes": [
+      {
+        "file": "uart_tx.v",
+        "module": "uart_tx",
+        "type": "mux_optimize",
+        "description": "Precompute prescale reload values using sized bit vectors, size decrement literals, and eliminate redundant inverted register feedback on s_axis_tready_reg.",
+        "priority": 1,
+        "confidence": "high",
+        "expected_improvement": "Reduces logic depth from 20 to ~12 levels and decreases cell count by avoiding 32-bit subtractor expansion.",
+        "code_before": "        if (prescale_reg > 0) begin\n            s_axis_tready_reg <= 0;\n            prescale_reg <= prescale_reg - 1;\n        end else if (bit_cnt == 0) begin\n            s_axis_tready_reg <= 1;\n            busy_reg <= 0;\n\n            if (s_axis_tvalid) begin\n                s_axis_tready_reg <= !s_axis_tready_reg;\n                prescale_reg <= (prescale << 3)-1;\n                bit_cnt <= DATA_WIDTH+1;\n                data_reg <= {1'b1, s_axis_tdata};\n                txd_reg <= 0;\n                busy_reg <= 1;\n            end\n        end else begin\n            if (bit_cnt > 1) begin\n                bit_cnt <= bit_cnt - 1;\n                prescale_reg <= (prescale << 3)-1;\n                {data_reg, txd_reg} <= {1'b0, data_reg};\n            end else if (bit_cnt == 1) begin\n                bit_cnt <= bit_cnt - 1;\n                prescale_reg <= (prescale << 3);\n                txd_reg <= 1;\n            end\n        end",
+        "code_after": "    wire [18:0] prescale_reload = {prescale, 3'b000} - 19'd1;\n    wire [18:0] prescale_full   = {prescale, 3'b000};\n\n    always @(posedge clk) begin\n        if (rst) begin\n            s_axis_tready_reg <= 1'b0;\n            txd_reg <= 1'b1;\n            prescale_reg <= 19'd0;\n            bit_cnt <= 4'd0;\n            busy_reg <= 1'b0;\n        end else begin\n            if (prescale_reg > 19'd0) begin\n                s_axis_tready_reg <= 1'b0;\n                prescale_reg <= prescale_reg - 19'd1;\n            end else if (bit_cnt == 4'd0) begin\n                s_axis_tready_reg <= 1'b1;\n                busy_reg <= 1'b0;\n\n                if (s_axis_tvalid) begin\n                    s_axis_tready_reg <= 1'b0;\n                    prescale_reg <= prescale_reload;\n                    bit_cnt <= DATA_WIDTH + 4'd1;\n                    data_reg <= {1'b1, s_axis_tdata};\n                    txd_reg <= 1'b0;\n                    busy_reg <= 1'b1;\n                end\n            end else begin\n                if (bit_cnt > 4'd1) begin\n                    bit_cnt <= bit_cnt - 4'd1;\n                    prescale_reg <= prescale_reload;\n                    {data_reg, txd_reg} <= {1'b0, data_reg};\n                end else begin\n                    bit_cnt <= 4'd0;\n                    prescale_reg <= prescale_full;\n                    txd_reg <= 1'b1;\n                end\n            end\n        end\n    end",
+        "rationale": "In Verilog, unsized integer literals like '1' promote arithmetic operations such as (prescale << 3) - 1 to 32-bit signed operations, inferring wide subtractors. Additionally, evaluating (prescale << 3) - 1 in multiple branches causes redundant logic synthesis. Sizing to 19 bits and factoring common expressions drastically shrinks combinational gate depth."
+      },
+      {
+        "file": "uart_rx.v",
+        "module": "uart_rx",
+        "type": "mux_optimize",
+        "description": "Precompute prescaler reload expressions with explicit 19-bit sizing, eliminate unsized integer arithmetic, and simplify nested comparator chains.",
+        "priority": 1,
+        "confidence": "high",
+        "expected_improvement": "Reduces logic depth from 19 to ~12 levels and avoids 32-bit operator inference.",
+        "code_before": "        if (prescale_reg > 0) begin\n            prescale_reg <= prescale_reg - 1;\n        end else if (bit_cnt > 0) begin\n            if (bit_cnt > DATA_WIDTH+1) begin\n                if (!rxd_reg) begin\n                    bit_cnt <= bit_cnt - 1;\n                    prescale_reg <= (prescale << 3)-1;\n                end else begin\n                    bit_cnt <= 0;\n                    prescale_reg <= 0;\n                end\n            end else if (bit_cnt > 1) begin\n                bit_cnt <= bit_cnt - 1;\n                prescale_reg <= (prescale << 3)-1;\n                data_reg <= {rxd_reg, data_reg[DATA_WIDTH-1:1]};\n            end else if (bit_cnt == 1) begin\n                bit_cnt <= bit_cnt - 1;\n                if (rxd_reg) begin\n                    m_axis_tdata_reg <= data_reg;\n                    m_axis_tvalid_reg <= 1;\n                    overrun_error_reg <= m_axis_tvalid_reg;\n                end else begin\n                    frame_error_reg <= 1;\n                end\n            end\n        end else begin\n            busy_reg <= 0;\n            if (!rxd_reg) begin\n                prescale_reg <= (prescale << 2)-2;\n                bit_cnt <= DATA_WIDTH+2;\n                data_reg <= 0;\n                busy_reg <= 1;\n            end\n        end",
+        "code_after": "    wire [18:0] prescale_reload_full = {prescale, 3'b000} - 19'd1;\n    wire [18:0] prescale_reload_half = {prescale, 2'b00} - 19'd2;\n\n    always @(posedge clk) begin\n        if (rst) begin\n            m_axis_tdata_reg <= {DATA_WIDTH{1'b0}};\n            m_axis_tvalid_reg <= 1'b0;\n            rxd_reg <= 1'b1;\n            prescale_reg <= 19'd0;\n            bit_cnt <= 4'd0;\n            busy_reg <= 1'b0;\n            overrun_error_reg <= 1'b0;\n            frame_error_reg <= 1'b0;\n        end else begin\n            rxd_reg <= rxd;\n            overrun_error_reg <= 1'b0;\n            frame_error_reg <= 1'b0;\n\n            if (m_axis_tvalid && m_axis_tready) begin\n                m_axis_tvalid_reg <= 1'b0;\n            end\n\n            if (prescale_reg > 19'd0) begin\n                prescale_reg <= prescale_reg - 19'd1;\n            end else if (bit_cnt > 4'd0) begin\n                if (bit_cnt > 4'd9) begin\n                    if (!rxd_reg) begin\n                        bit_cnt <= bit_cnt - 4'd1;\n                        prescale_reg <= prescale_reload_full;\n                    end else begin\n                        bit_cnt <= 4'd0;\n                        prescale_reg <= 19'd0;\n                    end\n                end else if (bit_cnt > 4'd1) begin\n                    bit_cnt <= bit_cnt - 4'd1;\n                    prescale_reg <= prescale_reload_full;\n                    data_reg <= {rxd_reg, data_reg[DATA_WIDTH-1:1]};\n                end else begin\n                    bit_cnt <= 4'd0;\n                    if (rxd_reg) begin\n                        m_axis_tdata_reg <= data_reg;\n                        m_axis_tvalid_reg <= 1'b1;\n                        overrun_error_reg <= m_axis_tvalid_reg;\n                    end else begin\n                        frame_error_reg <= 1'b1;\n                    end\n                end\n            end else begin\n                busy_reg <= 1'b0;\n                if (!rxd_reg) begin\n                    prescale_reg <= prescale_reload_half;\n                    bit_cnt <= 4'd10;\n                    data_reg <= {DATA_WIDTH{1'b0}};\n                    busy_reg <= 1'b1;\n                end\n            end\n        end\n    end",
+        "rationale": "Sizing constant subtractions like (prescale << 2) - 2 and 19'd1 ensures synthesis does not infer 32-bit wide arithmetic operations. Factoring the reload expressions and flattening bit_cnt comparisons lowers logic depth and area."
+      }
+    ],
+    "constraint_changes": [
+      {
+        "parameter": "SYNTH_MAX_FANOUT",
+        "current": "default (unconstrained / 20)",
+        "proposed": "12",
+        "category": "synthesis",
+        "rationale": "Several internal nets exhibit fanouts of 16-23, exceeding the sky130hd target limit of 16. Setting SYNTH_MAX_FANOUT to 12 forces ABC and synthesis buffer insertion, preventing transition degradation.",
+        "confidence": "high",
+        "expected_impact_ns": 0.4
+      },
+      {
+        "parameter": "SYNTH_STRATEGY",
+        "current": "AREA 0",
+        "proposed": "DELAY 0",
+        "category": "synthesis",
+        "rationale": "Instructs the synthesis engine (ABC) to focus on delay optimization and logic depth reduction rather than strictly packing for area.",
+        "confidence": "high",
+        "expected_impact_ns": 0.6
+      }
+    ],
+    "estimated_wns_improvement_ns": 1.8,
+    "estimated_area_reduction_pct": 8.5,
+    "risk_assessment": "Low risk. The proposed changes preserve exact cycle-by-cycle UART and AXI4-Stream functional behavior while eliminating standard Verilog 32-bit arithmetic expansion pitfalls.",
+    "iteration_strategy": "1. Apply RTL arithmetic sizing and precomputation changes in uart_tx.v and uart_rx.v.\n2. Re-run synthesis to confirm logic depth falls below 14 levels.\n3. Apply SYNTH_MAX_FANOUT=12 and SYNTH_STRATEGY='DELAY 0' to eliminate high-fanout violations.\n4. Run STA to confirm positive slack at 100MHz (10.0ns period).",
+    "inference_source": "llm",
+    "inference_provider": "gemini/gemini-3.8-flash"
+  },
+  "ai_timing_actions": [],
+  "best_config": {
+    "PLACE_DENSITY": "0.70",
+    "CORE_UTILIZATION": "40"
+  },
+  "physical_feedback_history": [
+    {
+      "iteration": 0,
+      "status": "seg_built",
+      "run_id": "uart_openroad_0",
+      "seg_checksum": "b5f3408e90bc921f6ba601976cb2b04d95f4b56c5933d8a6dd736f1801f7afa3",
+      "wns_ns": 5.38,
+      "tns_ns": 0.0,
+      "clock_period_context_ns": 10.0,
+      "clock_period_context_note": "GLI input/report context; the staged SDC controls physical timing.",
+      "reported_setup_path_count": 1,
+      "detail": "",
+      "reported_path_scope": "detailed paths printed by the ORFS/OpenSTA report",
+      "metric_scope": "full-design metrics parsed by ORFSRunner",
+      "setup_violation_count": 0,
+      "hold_violation_count": 0,
+      "timing_evidence_complete": true,
+      "timing_report_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+      "validation_errors": [],
+      "seg_path_graph": {
+        "path_key": "timing_paths/path_0",
+        "source": "uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+        "endpoint": "uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+        "slack_ns": 5.38,
+        "arrival_ns": 4.420000000000001,
+        "required_ns": 9.8,
+        "data_delay_ns": 4.42,
+        "logic_delay_ns": 0.0,
+        "route_delay_ns": 0.0,
+        "logic_levels": 21,
+        "path_type": "max",
+        "cell_count": 21,
+        "cells": [
+          {
+            "id": "design/uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+            "cell_type": "sky130_fd_sc_hd__dfxtp_1",
+            "incremental_delay_ns": 0.31,
+            "order": 0
+          },
+          {
+            "id": "design/_527_",
+            "cell_type": "sky130_fd_sc_hd__inv_1",
+            "incremental_delay_ns": 0.07,
+            "order": 1
+          },
+          {
+            "id": "design/_912_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 2
+          },
+          {
+            "id": "design/_911_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.13,
+            "order": 3
+          },
+          {
+            "id": "design/_910_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 4
+          },
+          {
+            "id": "design/_909_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 5
+          },
+          {
+            "id": "design/_907_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.15,
+            "order": 6
+          },
+          {
+            "id": "design/_905_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.15,
+            "order": 7
+          },
+          {
+            "id": "design/_903_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 8
+          },
+          {
+            "id": "design/_901_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 9
+          },
+          {
+            "id": "design/_899_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 10
+          },
+          {
+            "id": "design/_896_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.17,
+            "order": 11
+          },
+          {
+            "id": "design/_508_",
+            "cell_type": "sky130_fd_sc_hd__nor3b_1",
+            "incremental_delay_ns": 0.34,
+            "order": 12
+          },
+          {
+            "id": "design/_510_",
+            "cell_type": "sky130_fd_sc_hd__and2_0",
+            "incremental_delay_ns": 0.2,
+            "order": 13
+          },
+          {
+            "id": "design/_888_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.15,
+            "order": 14
+          },
+          {
+            "id": "design/_886_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.18,
+            "order": 15
+          },
+          {
+            "id": "design/_587_",
+            "cell_type": "sky130_fd_sc_hd__or3b_2",
+            "incremental_delay_ns": 0.52,
+            "order": 16
+          },
+          {
+            "id": "design/_588_",
+            "cell_type": "sky130_fd_sc_hd__buf_2",
+            "incremental_delay_ns": 0.22,
+            "order": 17
+          },
+          {
+            "id": "design/_589_",
+            "cell_type": "sky130_fd_sc_hd__clkbuf_4",
+            "incremental_delay_ns": 0.22,
+            "order": 18
+          },
+          {
+            "id": "design/_598_",
+            "cell_type": "sky130_fd_sc_hd__nor3_4",
+            "incremental_delay_ns": 0.42,
+            "order": 19
+          },
+          {
+            "id": "design/uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+            "cell_type": "sky130_fd_sc_hd__edfxtp_1",
+            "incremental_delay_ns": 0.0,
+            "order": 20
+          }
+        ],
+        "traversal_edge_count": 21,
+        "scope": "worst detailed setup path among paths printed in the OpenSTA report"
+      }
+    },
+    {
+      "iteration": 1,
+      "status": "seg_built",
+      "run_id": "uart_openroad_1",
+      "seg_checksum": "f1ad296c42cc1ef4d800d8510915474add2e17e56392250941a75884aac23231",
+      "wns_ns": 5.38,
+      "tns_ns": 0.0,
+      "clock_period_context_ns": 10.0,
+      "clock_period_context_note": "GLI input/report context; the staged SDC controls physical timing.",
+      "reported_setup_path_count": 1,
+      "detail": "",
+      "reported_path_scope": "detailed paths printed by the ORFS/OpenSTA report",
+      "metric_scope": "full-design metrics parsed by ORFSRunner",
+      "setup_violation_count": 0,
+      "hold_violation_count": 0,
+      "timing_evidence_complete": true,
+      "timing_report_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+      "validation_errors": [],
+      "seg_path_graph": {
+        "path_key": "timing_paths/path_0",
+        "source": "uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+        "endpoint": "uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+        "slack_ns": 5.38,
+        "arrival_ns": 4.420000000000001,
+        "required_ns": 9.8,
+        "data_delay_ns": 4.42,
+        "logic_delay_ns": 0.0,
+        "route_delay_ns": 0.0,
+        "logic_levels": 21,
+        "path_type": "max",
+        "cell_count": 21,
+        "cells": [
+          {
+            "id": "design/uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+            "cell_type": "sky130_fd_sc_hd__dfxtp_1",
+            "incremental_delay_ns": 0.31,
+            "order": 0
+          },
+          {
+            "id": "design/_527_",
+            "cell_type": "sky130_fd_sc_hd__inv_1",
+            "incremental_delay_ns": 0.07,
+            "order": 1
+          },
+          {
+            "id": "design/_912_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 2
+          },
+          {
+            "id": "design/_911_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.13,
+            "order": 3
+          },
+          {
+            "id": "design/_910_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 4
+          },
+          {
+            "id": "design/_909_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 5
+          },
+          {
+            "id": "design/_907_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.15,
+            "order": 6
+          },
+          {
+            "id": "design/_905_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.15,
+            "order": 7
+          },
+          {
+            "id": "design/_903_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 8
+          },
+          {
+            "id": "design/_901_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 9
+          },
+          {
+            "id": "design/_899_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 10
+          },
+          {
+            "id": "design/_896_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.17,
+            "order": 11
+          },
+          {
+            "id": "design/_508_",
+            "cell_type": "sky130_fd_sc_hd__nor3b_1",
+            "incremental_delay_ns": 0.34,
+            "order": 12
+          },
+          {
+            "id": "design/_510_",
+            "cell_type": "sky130_fd_sc_hd__and2_0",
+            "incremental_delay_ns": 0.2,
+            "order": 13
+          },
+          {
+            "id": "design/_888_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.15,
+            "order": 14
+          },
+          {
+            "id": "design/_886_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.18,
+            "order": 15
+          },
+          {
+            "id": "design/_587_",
+            "cell_type": "sky130_fd_sc_hd__or3b_2",
+            "incremental_delay_ns": 0.52,
+            "order": 16
+          },
+          {
+            "id": "design/_588_",
+            "cell_type": "sky130_fd_sc_hd__buf_2",
+            "incremental_delay_ns": 0.22,
+            "order": 17
+          },
+          {
+            "id": "design/_589_",
+            "cell_type": "sky130_fd_sc_hd__clkbuf_4",
+            "incremental_delay_ns": 0.22,
+            "order": 18
+          },
+          {
+            "id": "design/_598_",
+            "cell_type": "sky130_fd_sc_hd__nor3_4",
+            "incremental_delay_ns": 0.42,
+            "order": 19
+          },
+          {
+            "id": "design/uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+            "cell_type": "sky130_fd_sc_hd__edfxtp_1",
+            "incremental_delay_ns": 0.0,
+            "order": 20
+          }
+        ],
+        "traversal_edge_count": 21,
+        "scope": "worst detailed setup path among paths printed in the OpenSTA report"
+      },
+      "diff": {
+        "event_count": 2,
+        "paths_degraded": 0,
+        "paths_improved": 0,
+        "constraints_changed": 1
+      },
+      "ccr": {
+        "diagnosis": "=== CCR Diagnosis: uart_openroad_0 \u2192 uart_openroad_1 ===\nDegraded paths: 0\nDiff events analyzed: 2\n\nNo causal links found. Timing change may be due to\nglobal effects (congestion, optimization noise).",
+        "degraded_paths": 0,
+        "causal_edges": []
+      }
+    },
+    {
+      "iteration": 2,
+      "status": "seg_built",
+      "run_id": "uart_openroad_2",
+      "seg_checksum": "1c0edc604d4cb83a3c199f15ed89cbca88a8fd22ee2bebb17cc8c696f7ee577d",
+      "wns_ns": 5.38,
+      "tns_ns": 0.0,
+      "clock_period_context_ns": 10.0,
+      "clock_period_context_note": "GLI input/report context; the staged SDC controls physical timing.",
+      "reported_setup_path_count": 1,
+      "detail": "",
+      "reported_path_scope": "detailed paths printed by the ORFS/OpenSTA report",
+      "metric_scope": "full-design metrics parsed by ORFSRunner",
+      "setup_violation_count": 0,
+      "hold_violation_count": 0,
+      "timing_evidence_complete": true,
+      "timing_report_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+      "validation_errors": [],
+      "seg_path_graph": {
+        "path_key": "timing_paths/path_0",
+        "source": "uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+        "endpoint": "uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+        "slack_ns": 5.38,
+        "arrival_ns": 4.420000000000001,
+        "required_ns": 9.8,
+        "data_delay_ns": 4.42,
+        "logic_delay_ns": 0.0,
+        "route_delay_ns": 0.0,
+        "logic_levels": 21,
+        "path_type": "max",
+        "cell_count": 21,
+        "cells": [
+          {
+            "id": "design/uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+            "cell_type": "sky130_fd_sc_hd__dfxtp_1",
+            "incremental_delay_ns": 0.31,
+            "order": 0
+          },
+          {
+            "id": "design/_527_",
+            "cell_type": "sky130_fd_sc_hd__inv_1",
+            "incremental_delay_ns": 0.07,
+            "order": 1
+          },
+          {
+            "id": "design/_912_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 2
+          },
+          {
+            "id": "design/_911_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.13,
+            "order": 3
+          },
+          {
+            "id": "design/_910_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 4
+          },
+          {
+            "id": "design/_909_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 5
+          },
+          {
+            "id": "design/_907_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.15,
+            "order": 6
+          },
+          {
+            "id": "design/_905_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.15,
+            "order": 7
+          },
+          {
+            "id": "design/_903_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 8
+          },
+          {
+            "id": "design/_901_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 9
+          },
+          {
+            "id": "design/_899_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 10
+          },
+          {
+            "id": "design/_896_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.17,
+            "order": 11
+          },
+          {
+            "id": "design/_508_",
+            "cell_type": "sky130_fd_sc_hd__nor3b_1",
+            "incremental_delay_ns": 0.34,
+            "order": 12
+          },
+          {
+            "id": "design/_510_",
+            "cell_type": "sky130_fd_sc_hd__and2_0",
+            "incremental_delay_ns": 0.2,
+            "order": 13
+          },
+          {
+            "id": "design/_888_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.15,
+            "order": 14
+          },
+          {
+            "id": "design/_886_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.18,
+            "order": 15
+          },
+          {
+            "id": "design/_587_",
+            "cell_type": "sky130_fd_sc_hd__or3b_2",
+            "incremental_delay_ns": 0.52,
+            "order": 16
+          },
+          {
+            "id": "design/_588_",
+            "cell_type": "sky130_fd_sc_hd__buf_2",
+            "incremental_delay_ns": 0.22,
+            "order": 17
+          },
+          {
+            "id": "design/_589_",
+            "cell_type": "sky130_fd_sc_hd__clkbuf_4",
+            "incremental_delay_ns": 0.22,
+            "order": 18
+          },
+          {
+            "id": "design/_598_",
+            "cell_type": "sky130_fd_sc_hd__nor3_4",
+            "incremental_delay_ns": 0.42,
+            "order": 19
+          },
+          {
+            "id": "design/uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+            "cell_type": "sky130_fd_sc_hd__edfxtp_1",
+            "incremental_delay_ns": 0.0,
+            "order": 20
+          }
+        ],
+        "traversal_edge_count": 21,
+        "scope": "worst detailed setup path among paths printed in the OpenSTA report"
+      },
+      "diff": {
+        "event_count": 2,
+        "paths_degraded": 0,
+        "paths_improved": 0,
+        "constraints_changed": 1
+      },
+      "ccr": {
+        "diagnosis": "=== CCR Diagnosis: uart_openroad_1 \u2192 uart_openroad_2 ===\nDegraded paths: 0\nDiff events analyzed: 2\n\nNo causal links found. Timing change may be due to\nglobal effects (congestion, optimization noise).",
+        "degraded_paths": 0,
+        "causal_edges": []
+      }
+    },
+    {
+      "iteration": 3,
+      "status": "seg_built",
+      "run_id": "uart_openroad_3",
+      "seg_checksum": "dd7c413ffe696d15e83224f01db9b7b1780e8809ea607961544e89acc86a040d",
+      "wns_ns": 5.38,
+      "tns_ns": 0.0,
+      "clock_period_context_ns": 10.0,
+      "clock_period_context_note": "GLI input/report context; the staged SDC controls physical timing.",
+      "reported_setup_path_count": 1,
+      "detail": "",
+      "reported_path_scope": "detailed paths printed by the ORFS/OpenSTA report",
+      "metric_scope": "full-design metrics parsed by ORFSRunner",
+      "setup_violation_count": 0,
+      "hold_violation_count": 0,
+      "timing_evidence_complete": true,
+      "timing_report_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+      "validation_errors": [],
+      "seg_path_graph": {
+        "path_key": "timing_paths/path_0",
+        "source": "uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+        "endpoint": "uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+        "slack_ns": 5.38,
+        "arrival_ns": 4.420000000000001,
+        "required_ns": 9.8,
+        "data_delay_ns": 4.42,
+        "logic_delay_ns": 0.0,
+        "route_delay_ns": 0.0,
+        "logic_levels": 21,
+        "path_type": "max",
+        "cell_count": 21,
+        "cells": [
+          {
+            "id": "design/uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+            "cell_type": "sky130_fd_sc_hd__dfxtp_1",
+            "incremental_delay_ns": 0.31,
+            "order": 0
+          },
+          {
+            "id": "design/_527_",
+            "cell_type": "sky130_fd_sc_hd__inv_1",
+            "incremental_delay_ns": 0.07,
+            "order": 1
+          },
+          {
+            "id": "design/_912_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 2
+          },
+          {
+            "id": "design/_911_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.13,
+            "order": 3
+          },
+          {
+            "id": "design/_910_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 4
+          },
+          {
+            "id": "design/_909_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 5
+          },
+          {
+            "id": "design/_907_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.15,
+            "order": 6
+          },
+          {
+            "id": "design/_905_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.15,
+            "order": 7
+          },
+          {
+            "id": "design/_903_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 8
+          },
+          {
+            "id": "design/_901_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 9
+          },
+          {
+            "id": "design/_899_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 10
+          },
+          {
+            "id": "design/_896_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.17,
+            "order": 11
+          },
+          {
+            "id": "design/_508_",
+            "cell_type": "sky130_fd_sc_hd__nor3b_1",
+            "incremental_delay_ns": 0.34,
+            "order": 12
+          },
+          {
+            "id": "design/_510_",
+            "cell_type": "sky130_fd_sc_hd__and2_0",
+            "incremental_delay_ns": 0.2,
+            "order": 13
+          },
+          {
+            "id": "design/_888_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.15,
+            "order": 14
+          },
+          {
+            "id": "design/_886_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.18,
+            "order": 15
+          },
+          {
+            "id": "design/_587_",
+            "cell_type": "sky130_fd_sc_hd__or3b_2",
+            "incremental_delay_ns": 0.52,
+            "order": 16
+          },
+          {
+            "id": "design/_588_",
+            "cell_type": "sky130_fd_sc_hd__buf_2",
+            "incremental_delay_ns": 0.22,
+            "order": 17
+          },
+          {
+            "id": "design/_589_",
+            "cell_type": "sky130_fd_sc_hd__clkbuf_4",
+            "incremental_delay_ns": 0.22,
+            "order": 18
+          },
+          {
+            "id": "design/_598_",
+            "cell_type": "sky130_fd_sc_hd__nor3_4",
+            "incremental_delay_ns": 0.42,
+            "order": 19
+          },
+          {
+            "id": "design/uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+            "cell_type": "sky130_fd_sc_hd__edfxtp_1",
+            "incremental_delay_ns": 0.0,
+            "order": 20
+          }
+        ],
+        "traversal_edge_count": 21,
+        "scope": "worst detailed setup path among paths printed in the OpenSTA report"
+      },
+      "diff": {
+        "event_count": 0,
+        "paths_degraded": 0,
+        "paths_improved": 0,
+        "constraints_changed": 0
+      },
+      "ccr": {
+        "diagnosis": "=== CCR Diagnosis: uart_openroad_2 \u2192 uart_openroad_3 ===\nDegraded paths: 0\nDiff events analyzed: 0\n\nNo causal links found. Timing change may be due to\nglobal effects (congestion, optimization noise).",
+        "degraded_paths": 0,
+        "causal_edges": []
+      }
+    },
+    {
+      "iteration": 4,
+      "status": "seg_built",
+      "run_id": "uart_openroad_4",
+      "seg_checksum": "1bc8e6055655c3eb04a61b95aa3f95b5f16191dc1efd73d2b3fc8b0372ba04df",
+      "wns_ns": 5.38,
+      "tns_ns": 0.0,
+      "clock_period_context_ns": 10.0,
+      "clock_period_context_note": "GLI input/report context; the staged SDC controls physical timing.",
+      "reported_setup_path_count": 1,
+      "detail": "",
+      "reported_path_scope": "detailed paths printed by the ORFS/OpenSTA report",
+      "metric_scope": "full-design metrics parsed by ORFSRunner",
+      "setup_violation_count": 0,
+      "hold_violation_count": 0,
+      "timing_evidence_complete": true,
+      "timing_report_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+      "validation_errors": [],
+      "seg_path_graph": {
+        "path_key": "timing_paths/path_0",
+        "source": "uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+        "endpoint": "uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+        "slack_ns": 5.38,
+        "arrival_ns": 4.420000000000001,
+        "required_ns": 9.8,
+        "data_delay_ns": 4.42,
+        "logic_delay_ns": 0.0,
+        "route_delay_ns": 0.0,
+        "logic_levels": 21,
+        "path_type": "max",
+        "cell_count": 21,
+        "cells": [
+          {
+            "id": "design/uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+            "cell_type": "sky130_fd_sc_hd__dfxtp_1",
+            "incremental_delay_ns": 0.31,
+            "order": 0
+          },
+          {
+            "id": "design/_527_",
+            "cell_type": "sky130_fd_sc_hd__inv_1",
+            "incremental_delay_ns": 0.07,
+            "order": 1
+          },
+          {
+            "id": "design/_912_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 2
+          },
+          {
+            "id": "design/_911_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.13,
+            "order": 3
+          },
+          {
+            "id": "design/_910_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 4
+          },
+          {
+            "id": "design/_909_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 5
+          },
+          {
+            "id": "design/_907_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.15,
+            "order": 6
+          },
+          {
+            "id": "design/_905_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.15,
+            "order": 7
+          },
+          {
+            "id": "design/_903_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 8
+          },
+          {
+            "id": "design/_901_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 9
+          },
+          {
+            "id": "design/_899_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 10
+          },
+          {
+            "id": "design/_896_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.17,
+            "order": 11
+          },
+          {
+            "id": "design/_508_",
+            "cell_type": "sky130_fd_sc_hd__nor3b_1",
+            "incremental_delay_ns": 0.34,
+            "order": 12
+          },
+          {
+            "id": "design/_510_",
+            "cell_type": "sky130_fd_sc_hd__and2_0",
+            "incremental_delay_ns": 0.2,
+            "order": 13
+          },
+          {
+            "id": "design/_888_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.15,
+            "order": 14
+          },
+          {
+            "id": "design/_886_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.18,
+            "order": 15
+          },
+          {
+            "id": "design/_587_",
+            "cell_type": "sky130_fd_sc_hd__or3b_2",
+            "incremental_delay_ns": 0.52,
+            "order": 16
+          },
+          {
+            "id": "design/_588_",
+            "cell_type": "sky130_fd_sc_hd__buf_2",
+            "incremental_delay_ns": 0.22,
+            "order": 17
+          },
+          {
+            "id": "design/_589_",
+            "cell_type": "sky130_fd_sc_hd__clkbuf_4",
+            "incremental_delay_ns": 0.22,
+            "order": 18
+          },
+          {
+            "id": "design/_598_",
+            "cell_type": "sky130_fd_sc_hd__nor3_4",
+            "incremental_delay_ns": 0.42,
+            "order": 19
+          },
+          {
+            "id": "design/uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+            "cell_type": "sky130_fd_sc_hd__edfxtp_1",
+            "incremental_delay_ns": 0.0,
+            "order": 20
+          }
+        ],
+        "traversal_edge_count": 21,
+        "scope": "worst detailed setup path among paths printed in the OpenSTA report"
+      },
+      "diff": {
+        "event_count": 3,
+        "paths_degraded": 0,
+        "paths_improved": 0,
+        "constraints_changed": 0
+      },
+      "ccr": {
+        "diagnosis": "=== CCR Diagnosis: uart_openroad_3 \u2192 uart_openroad_4 ===\nDegraded paths: 0\nDiff events analyzed: 3\n\nNo causal links found. Timing change may be due to\nglobal effects (congestion, optimization noise).",
+        "degraded_paths": 0,
+        "causal_edges": []
+      }
+    },
+    {
+      "iteration": 5,
+      "status": "seg_built",
+      "run_id": "uart_openroad_5",
+      "seg_checksum": "127d87bdd4094cfd32aab49aae4009b0d4dcdcc717de543884a52dcc03e67c05",
+      "wns_ns": 5.38,
+      "tns_ns": 0.0,
+      "clock_period_context_ns": 10.0,
+      "clock_period_context_note": "GLI input/report context; the staged SDC controls physical timing.",
+      "reported_setup_path_count": 1,
+      "detail": "",
+      "reported_path_scope": "detailed paths printed by the ORFS/OpenSTA report",
+      "metric_scope": "full-design metrics parsed by ORFSRunner",
+      "setup_violation_count": 0,
+      "hold_violation_count": 0,
+      "timing_evidence_complete": true,
+      "timing_report_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+      "validation_errors": [],
+      "seg_path_graph": {
+        "path_key": "timing_paths/path_0",
+        "source": "uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+        "endpoint": "uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+        "slack_ns": 5.38,
+        "arrival_ns": 4.420000000000001,
+        "required_ns": 9.8,
+        "data_delay_ns": 4.42,
+        "logic_delay_ns": 0.0,
+        "route_delay_ns": 0.0,
+        "logic_levels": 21,
+        "path_type": "max",
+        "cell_count": 21,
+        "cells": [
+          {
+            "id": "design/uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+            "cell_type": "sky130_fd_sc_hd__dfxtp_1",
+            "incremental_delay_ns": 0.31,
+            "order": 0
+          },
+          {
+            "id": "design/_527_",
+            "cell_type": "sky130_fd_sc_hd__inv_1",
+            "incremental_delay_ns": 0.07,
+            "order": 1
+          },
+          {
+            "id": "design/_912_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 2
+          },
+          {
+            "id": "design/_911_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.13,
+            "order": 3
+          },
+          {
+            "id": "design/_910_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 4
+          },
+          {
+            "id": "design/_909_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 5
+          },
+          {
+            "id": "design/_907_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.15,
+            "order": 6
+          },
+          {
+            "id": "design/_905_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.15,
+            "order": 7
+          },
+          {
+            "id": "design/_903_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 8
+          },
+          {
+            "id": "design/_901_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 9
+          },
+          {
+            "id": "design/_899_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.14,
+            "order": 10
+          },
+          {
+            "id": "design/_896_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.17,
+            "order": 11
+          },
+          {
+            "id": "design/_508_",
+            "cell_type": "sky130_fd_sc_hd__nor3b_1",
+            "incremental_delay_ns": 0.34,
+            "order": 12
+          },
+          {
+            "id": "design/_510_",
+            "cell_type": "sky130_fd_sc_hd__and2_0",
+            "incremental_delay_ns": 0.2,
+            "order": 13
+          },
+          {
+            "id": "design/_888_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.15,
+            "order": 14
+          },
+          {
+            "id": "design/_886_",
+            "cell_type": "sky130_fd_sc_hd__ha_1",
+            "incremental_delay_ns": 0.18,
+            "order": 15
+          },
+          {
+            "id": "design/_587_",
+            "cell_type": "sky130_fd_sc_hd__or3b_2",
+            "incremental_delay_ns": 0.52,
+            "order": 16
+          },
+          {
+            "id": "design/_588_",
+            "cell_type": "sky130_fd_sc_hd__buf_2",
+            "incremental_delay_ns": 0.22,
+            "order": 17
+          },
+          {
+            "id": "design/_589_",
+            "cell_type": "sky130_fd_sc_hd__clkbuf_4",
+            "incremental_delay_ns": 0.22,
+            "order": 18
+          },
+          {
+            "id": "design/_598_",
+            "cell_type": "sky130_fd_sc_hd__nor3_4",
+            "incremental_delay_ns": 0.42,
+            "order": 19
+          },
+          {
+            "id": "design/uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+            "cell_type": "sky130_fd_sc_hd__edfxtp_1",
+            "incremental_delay_ns": 0.0,
+            "order": 20
+          }
+        ],
+        "traversal_edge_count": 21,
+        "scope": "worst detailed setup path among paths printed in the OpenSTA report"
+      },
+      "diff": {
+        "event_count": 0,
+        "paths_degraded": 0,
+        "paths_improved": 0,
+        "constraints_changed": 0
+      },
+      "ccr": {
+        "diagnosis": "=== CCR Diagnosis: uart_openroad_4 \u2192 uart_openroad_5 ===\nDegraded paths: 0\nDiff events analyzed: 0\n\nNo causal links found. Timing change may be due to\nglobal effects (congestion, optimization noise).",
+        "degraded_paths": 0,
+        "causal_edges": []
+      }
+    }
+  ],
+  "real_trajectory": [
+    {
+      "iteration": 0,
+      "clock_period_ns": 10.0,
+      "clock_period_ns_is_analysis_hint": true,
+      "wns_ns": 5.38,
+      "tns_ns": 0.0,
+      "num_violations": 0,
+      "setup_violation_count": 0,
+      "hold_violation_count": 0,
+      "timing_evidence_complete": true,
+      "reported_corners": [],
+      "timing_met": true,
+      "design_area_um2": 5389.0,
+      "utilization_percent": 49.0,
+      "area_report_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/logs/sky130hd/gli_uart_f7fc5feb73/base/6_report.log",
+      "changes": {
+        "mode": "baseline"
+      },
+      "runtime_s": 131.9948534965515,
+      "seg_ccr": {
+        "iteration": 0,
+        "status": "seg_built",
+        "run_id": "uart_openroad_0",
+        "seg_checksum": "b5f3408e90bc921f6ba601976cb2b04d95f4b56c5933d8a6dd736f1801f7afa3",
+        "wns_ns": 5.38,
+        "tns_ns": 0.0,
+        "clock_period_context_ns": 10.0,
+        "clock_period_context_note": "GLI input/report context; the staged SDC controls physical timing.",
+        "reported_setup_path_count": 1,
+        "detail": "",
+        "reported_path_scope": "detailed paths printed by the ORFS/OpenSTA report",
+        "metric_scope": "full-design metrics parsed by ORFSRunner",
+        "setup_violation_count": 0,
+        "hold_violation_count": 0,
+        "timing_evidence_complete": true,
+        "timing_report_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+        "validation_errors": [],
+        "seg_path_graph": {
+          "path_key": "timing_paths/path_0",
+          "source": "uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+          "endpoint": "uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+          "slack_ns": 5.38,
+          "arrival_ns": 4.420000000000001,
+          "required_ns": 9.8,
+          "data_delay_ns": 4.42,
+          "logic_delay_ns": 0.0,
+          "route_delay_ns": 0.0,
+          "logic_levels": 21,
+          "path_type": "max",
+          "cell_count": 21,
+          "cells": [
+            {
+              "id": "design/uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+              "cell_type": "sky130_fd_sc_hd__dfxtp_1",
+              "incremental_delay_ns": 0.31,
+              "order": 0
+            },
+            {
+              "id": "design/_527_",
+              "cell_type": "sky130_fd_sc_hd__inv_1",
+              "incremental_delay_ns": 0.07,
+              "order": 1
+            },
+            {
+              "id": "design/_912_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 2
+            },
+            {
+              "id": "design/_911_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.13,
+              "order": 3
+            },
+            {
+              "id": "design/_910_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 4
+            },
+            {
+              "id": "design/_909_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 5
+            },
+            {
+              "id": "design/_907_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.15,
+              "order": 6
+            },
+            {
+              "id": "design/_905_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.15,
+              "order": 7
+            },
+            {
+              "id": "design/_903_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 8
+            },
+            {
+              "id": "design/_901_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 9
+            },
+            {
+              "id": "design/_899_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 10
+            },
+            {
+              "id": "design/_896_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.17,
+              "order": 11
+            },
+            {
+              "id": "design/_508_",
+              "cell_type": "sky130_fd_sc_hd__nor3b_1",
+              "incremental_delay_ns": 0.34,
+              "order": 12
+            },
+            {
+              "id": "design/_510_",
+              "cell_type": "sky130_fd_sc_hd__and2_0",
+              "incremental_delay_ns": 0.2,
+              "order": 13
+            },
+            {
+              "id": "design/_888_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.15,
+              "order": 14
+            },
+            {
+              "id": "design/_886_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.18,
+              "order": 15
+            },
+            {
+              "id": "design/_587_",
+              "cell_type": "sky130_fd_sc_hd__or3b_2",
+              "incremental_delay_ns": 0.52,
+              "order": 16
+            },
+            {
+              "id": "design/_588_",
+              "cell_type": "sky130_fd_sc_hd__buf_2",
+              "incremental_delay_ns": 0.22,
+              "order": 17
+            },
+            {
+              "id": "design/_589_",
+              "cell_type": "sky130_fd_sc_hd__clkbuf_4",
+              "incremental_delay_ns": 0.22,
+              "order": 18
+            },
+            {
+              "id": "design/_598_",
+              "cell_type": "sky130_fd_sc_hd__nor3_4",
+              "incremental_delay_ns": 0.42,
+              "order": 19
+            },
+            {
+              "id": "design/uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+              "cell_type": "sky130_fd_sc_hd__edfxtp_1",
+              "incremental_delay_ns": 0.0,
+              "order": 20
+            }
+          ],
+          "traversal_edge_count": 21,
+          "scope": "worst detailed setup path among paths printed in the OpenSTA report"
+        }
+      },
+      "timing_report": {
+        "source_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+        "snapshot_path": "/mnt/d/Projects/Timing-Closure/gli_flow_runs/uart/iter_0/physical_timing.rpt",
+        "size_bytes": 27441,
+        "sha256": "7ca10e7453c1bc8a2af9551151c027f7ac92ec2867fc3163274394a9cf019036"
+      }
+    },
+    {
+      "iteration": 1,
+      "clock_period_ns": 10.0,
+      "clock_period_ns_is_analysis_hint": true,
+      "wns_ns": 5.38,
+      "tns_ns": 0.0,
+      "num_violations": 0,
+      "setup_violation_count": 0,
+      "hold_violation_count": 0,
+      "timing_evidence_complete": true,
+      "reported_corners": [],
+      "timing_met": true,
+      "design_area_um2": 5389.0,
+      "utilization_percent": 49.0,
+      "area_report_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/logs/sky130hd/gli_uart_f7fc5feb73/base/6_report.log",
+      "changes": {
+        "type": "AI",
+        "pnr_overrides": {
+          "PLACE_DENSITY": "0.75",
+          "MAX_FANOUT": "16"
+        }
+      },
+      "config": {
+        "PLACE_DENSITY": "0.75",
+        "CORE_UTILIZATION": "40",
+        "MAX_FANOUT": "16"
+      },
+      "runtime_s": 135.21297907829285,
+      "seg_ccr": {
+        "iteration": 1,
+        "status": "seg_built",
+        "run_id": "uart_openroad_1",
+        "seg_checksum": "f1ad296c42cc1ef4d800d8510915474add2e17e56392250941a75884aac23231",
+        "wns_ns": 5.38,
+        "tns_ns": 0.0,
+        "clock_period_context_ns": 10.0,
+        "clock_period_context_note": "GLI input/report context; the staged SDC controls physical timing.",
+        "reported_setup_path_count": 1,
+        "detail": "",
+        "reported_path_scope": "detailed paths printed by the ORFS/OpenSTA report",
+        "metric_scope": "full-design metrics parsed by ORFSRunner",
+        "setup_violation_count": 0,
+        "hold_violation_count": 0,
+        "timing_evidence_complete": true,
+        "timing_report_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+        "validation_errors": [],
+        "seg_path_graph": {
+          "path_key": "timing_paths/path_0",
+          "source": "uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+          "endpoint": "uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+          "slack_ns": 5.38,
+          "arrival_ns": 4.420000000000001,
+          "required_ns": 9.8,
+          "data_delay_ns": 4.42,
+          "logic_delay_ns": 0.0,
+          "route_delay_ns": 0.0,
+          "logic_levels": 21,
+          "path_type": "max",
+          "cell_count": 21,
+          "cells": [
+            {
+              "id": "design/uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+              "cell_type": "sky130_fd_sc_hd__dfxtp_1",
+              "incremental_delay_ns": 0.31,
+              "order": 0
+            },
+            {
+              "id": "design/_527_",
+              "cell_type": "sky130_fd_sc_hd__inv_1",
+              "incremental_delay_ns": 0.07,
+              "order": 1
+            },
+            {
+              "id": "design/_912_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 2
+            },
+            {
+              "id": "design/_911_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.13,
+              "order": 3
+            },
+            {
+              "id": "design/_910_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 4
+            },
+            {
+              "id": "design/_909_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 5
+            },
+            {
+              "id": "design/_907_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.15,
+              "order": 6
+            },
+            {
+              "id": "design/_905_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.15,
+              "order": 7
+            },
+            {
+              "id": "design/_903_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 8
+            },
+            {
+              "id": "design/_901_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 9
+            },
+            {
+              "id": "design/_899_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 10
+            },
+            {
+              "id": "design/_896_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.17,
+              "order": 11
+            },
+            {
+              "id": "design/_508_",
+              "cell_type": "sky130_fd_sc_hd__nor3b_1",
+              "incremental_delay_ns": 0.34,
+              "order": 12
+            },
+            {
+              "id": "design/_510_",
+              "cell_type": "sky130_fd_sc_hd__and2_0",
+              "incremental_delay_ns": 0.2,
+              "order": 13
+            },
+            {
+              "id": "design/_888_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.15,
+              "order": 14
+            },
+            {
+              "id": "design/_886_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.18,
+              "order": 15
+            },
+            {
+              "id": "design/_587_",
+              "cell_type": "sky130_fd_sc_hd__or3b_2",
+              "incremental_delay_ns": 0.52,
+              "order": 16
+            },
+            {
+              "id": "design/_588_",
+              "cell_type": "sky130_fd_sc_hd__buf_2",
+              "incremental_delay_ns": 0.22,
+              "order": 17
+            },
+            {
+              "id": "design/_589_",
+              "cell_type": "sky130_fd_sc_hd__clkbuf_4",
+              "incremental_delay_ns": 0.22,
+              "order": 18
+            },
+            {
+              "id": "design/_598_",
+              "cell_type": "sky130_fd_sc_hd__nor3_4",
+              "incremental_delay_ns": 0.42,
+              "order": 19
+            },
+            {
+              "id": "design/uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+              "cell_type": "sky130_fd_sc_hd__edfxtp_1",
+              "incremental_delay_ns": 0.0,
+              "order": 20
+            }
+          ],
+          "traversal_edge_count": 21,
+          "scope": "worst detailed setup path among paths printed in the OpenSTA report"
+        },
+        "diff": {
+          "event_count": 2,
+          "paths_degraded": 0,
+          "paths_improved": 0,
+          "constraints_changed": 1
+        },
+        "ccr": {
+          "diagnosis": "=== CCR Diagnosis: uart_openroad_0 \u2192 uart_openroad_1 ===\nDegraded paths: 0\nDiff events analyzed: 2\n\nNo causal links found. Timing change may be due to\nglobal effects (congestion, optimization noise).",
+          "degraded_paths": 0,
+          "causal_edges": []
+        }
+      },
+      "timing_report": {
+        "source_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+        "snapshot_path": "/mnt/d/Projects/Timing-Closure/gli_flow_runs/uart/iter_1/physical_timing.rpt",
+        "size_bytes": 27441,
+        "sha256": "7ca10e7453c1bc8a2af9551151c027f7ac92ec2867fc3163274394a9cf019036"
+      }
+    },
+    {
+      "iteration": 2,
+      "clock_period_ns": 10.0,
+      "clock_period_ns_is_analysis_hint": true,
+      "wns_ns": 5.38,
+      "tns_ns": 0.0,
+      "num_violations": 0,
+      "setup_violation_count": 0,
+      "hold_violation_count": 0,
+      "timing_evidence_complete": true,
+      "reported_corners": [],
+      "timing_met": true,
+      "design_area_um2": 5389.0,
+      "utilization_percent": 49.0,
+      "area_report_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/logs/sky130hd/gli_uart_f7fc5feb73/base/6_report.log",
+      "changes": {
+        "type": "PnR",
+        "pnr_overrides": {
+          "PLACE_DENSITY": "0.80",
+          "CTS_BUF_DISTANCE": "70"
+        }
+      },
+      "config": {
+        "PLACE_DENSITY": "0.80",
+        "CORE_UTILIZATION": "40",
+        "MAX_FANOUT": "16",
+        "CTS_BUF_DISTANCE": "70"
+      },
+      "runtime_s": 137.54632544517517,
+      "seg_ccr": {
+        "iteration": 2,
+        "status": "seg_built",
+        "run_id": "uart_openroad_2",
+        "seg_checksum": "1c0edc604d4cb83a3c199f15ed89cbca88a8fd22ee2bebb17cc8c696f7ee577d",
+        "wns_ns": 5.38,
+        "tns_ns": 0.0,
+        "clock_period_context_ns": 10.0,
+        "clock_period_context_note": "GLI input/report context; the staged SDC controls physical timing.",
+        "reported_setup_path_count": 1,
+        "detail": "",
+        "reported_path_scope": "detailed paths printed by the ORFS/OpenSTA report",
+        "metric_scope": "full-design metrics parsed by ORFSRunner",
+        "setup_violation_count": 0,
+        "hold_violation_count": 0,
+        "timing_evidence_complete": true,
+        "timing_report_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+        "validation_errors": [],
+        "seg_path_graph": {
+          "path_key": "timing_paths/path_0",
+          "source": "uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+          "endpoint": "uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+          "slack_ns": 5.38,
+          "arrival_ns": 4.420000000000001,
+          "required_ns": 9.8,
+          "data_delay_ns": 4.42,
+          "logic_delay_ns": 0.0,
+          "route_delay_ns": 0.0,
+          "logic_levels": 21,
+          "path_type": "max",
+          "cell_count": 21,
+          "cells": [
+            {
+              "id": "design/uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+              "cell_type": "sky130_fd_sc_hd__dfxtp_1",
+              "incremental_delay_ns": 0.31,
+              "order": 0
+            },
+            {
+              "id": "design/_527_",
+              "cell_type": "sky130_fd_sc_hd__inv_1",
+              "incremental_delay_ns": 0.07,
+              "order": 1
+            },
+            {
+              "id": "design/_912_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 2
+            },
+            {
+              "id": "design/_911_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.13,
+              "order": 3
+            },
+            {
+              "id": "design/_910_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 4
+            },
+            {
+              "id": "design/_909_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 5
+            },
+            {
+              "id": "design/_907_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.15,
+              "order": 6
+            },
+            {
+              "id": "design/_905_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.15,
+              "order": 7
+            },
+            {
+              "id": "design/_903_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 8
+            },
+            {
+              "id": "design/_901_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 9
+            },
+            {
+              "id": "design/_899_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 10
+            },
+            {
+              "id": "design/_896_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.17,
+              "order": 11
+            },
+            {
+              "id": "design/_508_",
+              "cell_type": "sky130_fd_sc_hd__nor3b_1",
+              "incremental_delay_ns": 0.34,
+              "order": 12
+            },
+            {
+              "id": "design/_510_",
+              "cell_type": "sky130_fd_sc_hd__and2_0",
+              "incremental_delay_ns": 0.2,
+              "order": 13
+            },
+            {
+              "id": "design/_888_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.15,
+              "order": 14
+            },
+            {
+              "id": "design/_886_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.18,
+              "order": 15
+            },
+            {
+              "id": "design/_587_",
+              "cell_type": "sky130_fd_sc_hd__or3b_2",
+              "incremental_delay_ns": 0.52,
+              "order": 16
+            },
+            {
+              "id": "design/_588_",
+              "cell_type": "sky130_fd_sc_hd__buf_2",
+              "incremental_delay_ns": 0.22,
+              "order": 17
+            },
+            {
+              "id": "design/_589_",
+              "cell_type": "sky130_fd_sc_hd__clkbuf_4",
+              "incremental_delay_ns": 0.22,
+              "order": 18
+            },
+            {
+              "id": "design/_598_",
+              "cell_type": "sky130_fd_sc_hd__nor3_4",
+              "incremental_delay_ns": 0.42,
+              "order": 19
+            },
+            {
+              "id": "design/uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+              "cell_type": "sky130_fd_sc_hd__edfxtp_1",
+              "incremental_delay_ns": 0.0,
+              "order": 20
+            }
+          ],
+          "traversal_edge_count": 21,
+          "scope": "worst detailed setup path among paths printed in the OpenSTA report"
+        },
+        "diff": {
+          "event_count": 2,
+          "paths_degraded": 0,
+          "paths_improved": 0,
+          "constraints_changed": 1
+        },
+        "ccr": {
+          "diagnosis": "=== CCR Diagnosis: uart_openroad_1 \u2192 uart_openroad_2 ===\nDegraded paths: 0\nDiff events analyzed: 2\n\nNo causal links found. Timing change may be due to\nglobal effects (congestion, optimization noise).",
+          "degraded_paths": 0,
+          "causal_edges": []
+        }
+      },
+      "timing_report": {
+        "source_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+        "snapshot_path": "/mnt/d/Projects/Timing-Closure/gli_flow_runs/uart/iter_2/physical_timing.rpt",
+        "size_bytes": 27441,
+        "sha256": "7ca10e7453c1bc8a2af9551151c027f7ac92ec2867fc3163274394a9cf019036"
+      }
+    },
+    {
+      "iteration": 3,
+      "clock_period_ns": 10.0,
+      "clock_period_ns_is_analysis_hint": true,
+      "wns_ns": 5.38,
+      "tns_ns": 0.0,
+      "num_violations": 0,
+      "setup_violation_count": 0,
+      "hold_violation_count": 0,
+      "timing_evidence_complete": true,
+      "reported_corners": [],
+      "timing_met": true,
+      "design_area_um2": 5389.0,
+      "utilization_percent": 49.0,
+      "area_report_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/logs/sky130hd/gli_uart_f7fc5feb73/base/6_report.log",
+      "changes": {
+        "type": "AI",
+        "pnr_overrides": {
+          "PLACE_DENSITY": "0.80",
+          "CTS_BUF_DISTANCE": "70"
+        }
+      },
+      "config": {
+        "PLACE_DENSITY": "0.80",
+        "CORE_UTILIZATION": "40",
+        "MAX_FANOUT": "16",
+        "CTS_BUF_DISTANCE": "70"
+      },
+      "runtime_s": 131.52026748657227,
+      "seg_ccr": {
+        "iteration": 3,
+        "status": "seg_built",
+        "run_id": "uart_openroad_3",
+        "seg_checksum": "dd7c413ffe696d15e83224f01db9b7b1780e8809ea607961544e89acc86a040d",
+        "wns_ns": 5.38,
+        "tns_ns": 0.0,
+        "clock_period_context_ns": 10.0,
+        "clock_period_context_note": "GLI input/report context; the staged SDC controls physical timing.",
+        "reported_setup_path_count": 1,
+        "detail": "",
+        "reported_path_scope": "detailed paths printed by the ORFS/OpenSTA report",
+        "metric_scope": "full-design metrics parsed by ORFSRunner",
+        "setup_violation_count": 0,
+        "hold_violation_count": 0,
+        "timing_evidence_complete": true,
+        "timing_report_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+        "validation_errors": [],
+        "seg_path_graph": {
+          "path_key": "timing_paths/path_0",
+          "source": "uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+          "endpoint": "uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+          "slack_ns": 5.38,
+          "arrival_ns": 4.420000000000001,
+          "required_ns": 9.8,
+          "data_delay_ns": 4.42,
+          "logic_delay_ns": 0.0,
+          "route_delay_ns": 0.0,
+          "logic_levels": 21,
+          "path_type": "max",
+          "cell_count": 21,
+          "cells": [
+            {
+              "id": "design/uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+              "cell_type": "sky130_fd_sc_hd__dfxtp_1",
+              "incremental_delay_ns": 0.31,
+              "order": 0
+            },
+            {
+              "id": "design/_527_",
+              "cell_type": "sky130_fd_sc_hd__inv_1",
+              "incremental_delay_ns": 0.07,
+              "order": 1
+            },
+            {
+              "id": "design/_912_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 2
+            },
+            {
+              "id": "design/_911_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.13,
+              "order": 3
+            },
+            {
+              "id": "design/_910_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 4
+            },
+            {
+              "id": "design/_909_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 5
+            },
+            {
+              "id": "design/_907_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.15,
+              "order": 6
+            },
+            {
+              "id": "design/_905_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.15,
+              "order": 7
+            },
+            {
+              "id": "design/_903_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 8
+            },
+            {
+              "id": "design/_901_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 9
+            },
+            {
+              "id": "design/_899_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 10
+            },
+            {
+              "id": "design/_896_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.17,
+              "order": 11
+            },
+            {
+              "id": "design/_508_",
+              "cell_type": "sky130_fd_sc_hd__nor3b_1",
+              "incremental_delay_ns": 0.34,
+              "order": 12
+            },
+            {
+              "id": "design/_510_",
+              "cell_type": "sky130_fd_sc_hd__and2_0",
+              "incremental_delay_ns": 0.2,
+              "order": 13
+            },
+            {
+              "id": "design/_888_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.15,
+              "order": 14
+            },
+            {
+              "id": "design/_886_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.18,
+              "order": 15
+            },
+            {
+              "id": "design/_587_",
+              "cell_type": "sky130_fd_sc_hd__or3b_2",
+              "incremental_delay_ns": 0.52,
+              "order": 16
+            },
+            {
+              "id": "design/_588_",
+              "cell_type": "sky130_fd_sc_hd__buf_2",
+              "incremental_delay_ns": 0.22,
+              "order": 17
+            },
+            {
+              "id": "design/_589_",
+              "cell_type": "sky130_fd_sc_hd__clkbuf_4",
+              "incremental_delay_ns": 0.22,
+              "order": 18
+            },
+            {
+              "id": "design/_598_",
+              "cell_type": "sky130_fd_sc_hd__nor3_4",
+              "incremental_delay_ns": 0.42,
+              "order": 19
+            },
+            {
+              "id": "design/uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+              "cell_type": "sky130_fd_sc_hd__edfxtp_1",
+              "incremental_delay_ns": 0.0,
+              "order": 20
+            }
+          ],
+          "traversal_edge_count": 21,
+          "scope": "worst detailed setup path among paths printed in the OpenSTA report"
+        },
+        "diff": {
+          "event_count": 0,
+          "paths_degraded": 0,
+          "paths_improved": 0,
+          "constraints_changed": 0
+        },
+        "ccr": {
+          "diagnosis": "=== CCR Diagnosis: uart_openroad_2 \u2192 uart_openroad_3 ===\nDegraded paths: 0\nDiff events analyzed: 0\n\nNo causal links found. Timing change may be due to\nglobal effects (congestion, optimization noise).",
+          "degraded_paths": 0,
+          "causal_edges": []
+        }
+      },
+      "timing_report": {
+        "source_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+        "snapshot_path": "/mnt/d/Projects/Timing-Closure/gli_flow_runs/uart/iter_3/physical_timing.rpt",
+        "size_bytes": 27441,
+        "sha256": "7ca10e7453c1bc8a2af9551151c027f7ac92ec2867fc3163274394a9cf019036"
+      }
+    },
+    {
+      "iteration": 4,
+      "clock_period_ns": 10.0,
+      "clock_period_ns_is_analysis_hint": true,
+      "wns_ns": 5.38,
+      "tns_ns": 0.0,
+      "num_violations": 0,
+      "setup_violation_count": 0,
+      "hold_violation_count": 0,
+      "timing_evidence_complete": true,
+      "reported_corners": [],
+      "timing_met": true,
+      "design_area_um2": 5389.0,
+      "utilization_percent": 49.0,
+      "area_report_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/logs/sky130hd/gli_uart_f7fc5feb73/base/6_report.log",
+      "changes": {
+        "type": "PnR",
+        "pnr_overrides": {
+          "PLACE_DENSITY": "0.85",
+          "CTS_BUF_DISTANCE": "50",
+          "MAX_FANOUT": "12"
+        }
+      },
+      "config": {
+        "PLACE_DENSITY": "0.85",
+        "CORE_UTILIZATION": "40",
+        "MAX_FANOUT": "12",
+        "CTS_BUF_DISTANCE": "50"
+      },
+      "runtime_s": 133.08164811134338,
+      "seg_ccr": {
+        "iteration": 4,
+        "status": "seg_built",
+        "run_id": "uart_openroad_4",
+        "seg_checksum": "1bc8e6055655c3eb04a61b95aa3f95b5f16191dc1efd73d2b3fc8b0372ba04df",
+        "wns_ns": 5.38,
+        "tns_ns": 0.0,
+        "clock_period_context_ns": 10.0,
+        "clock_period_context_note": "GLI input/report context; the staged SDC controls physical timing.",
+        "reported_setup_path_count": 1,
+        "detail": "",
+        "reported_path_scope": "detailed paths printed by the ORFS/OpenSTA report",
+        "metric_scope": "full-design metrics parsed by ORFSRunner",
+        "setup_violation_count": 0,
+        "hold_violation_count": 0,
+        "timing_evidence_complete": true,
+        "timing_report_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+        "validation_errors": [],
+        "seg_path_graph": {
+          "path_key": "timing_paths/path_0",
+          "source": "uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+          "endpoint": "uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+          "slack_ns": 5.38,
+          "arrival_ns": 4.420000000000001,
+          "required_ns": 9.8,
+          "data_delay_ns": 4.42,
+          "logic_delay_ns": 0.0,
+          "route_delay_ns": 0.0,
+          "logic_levels": 21,
+          "path_type": "max",
+          "cell_count": 21,
+          "cells": [
+            {
+              "id": "design/uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+              "cell_type": "sky130_fd_sc_hd__dfxtp_1",
+              "incremental_delay_ns": 0.31,
+              "order": 0
+            },
+            {
+              "id": "design/_527_",
+              "cell_type": "sky130_fd_sc_hd__inv_1",
+              "incremental_delay_ns": 0.07,
+              "order": 1
+            },
+            {
+              "id": "design/_912_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 2
+            },
+            {
+              "id": "design/_911_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.13,
+              "order": 3
+            },
+            {
+              "id": "design/_910_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 4
+            },
+            {
+              "id": "design/_909_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 5
+            },
+            {
+              "id": "design/_907_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.15,
+              "order": 6
+            },
+            {
+              "id": "design/_905_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.15,
+              "order": 7
+            },
+            {
+              "id": "design/_903_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 8
+            },
+            {
+              "id": "design/_901_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 9
+            },
+            {
+              "id": "design/_899_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 10
+            },
+            {
+              "id": "design/_896_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.17,
+              "order": 11
+            },
+            {
+              "id": "design/_508_",
+              "cell_type": "sky130_fd_sc_hd__nor3b_1",
+              "incremental_delay_ns": 0.34,
+              "order": 12
+            },
+            {
+              "id": "design/_510_",
+              "cell_type": "sky130_fd_sc_hd__and2_0",
+              "incremental_delay_ns": 0.2,
+              "order": 13
+            },
+            {
+              "id": "design/_888_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.15,
+              "order": 14
+            },
+            {
+              "id": "design/_886_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.18,
+              "order": 15
+            },
+            {
+              "id": "design/_587_",
+              "cell_type": "sky130_fd_sc_hd__or3b_2",
+              "incremental_delay_ns": 0.52,
+              "order": 16
+            },
+            {
+              "id": "design/_588_",
+              "cell_type": "sky130_fd_sc_hd__buf_2",
+              "incremental_delay_ns": 0.22,
+              "order": 17
+            },
+            {
+              "id": "design/_589_",
+              "cell_type": "sky130_fd_sc_hd__clkbuf_4",
+              "incremental_delay_ns": 0.22,
+              "order": 18
+            },
+            {
+              "id": "design/_598_",
+              "cell_type": "sky130_fd_sc_hd__nor3_4",
+              "incremental_delay_ns": 0.42,
+              "order": 19
+            },
+            {
+              "id": "design/uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+              "cell_type": "sky130_fd_sc_hd__edfxtp_1",
+              "incremental_delay_ns": 0.0,
+              "order": 20
+            }
+          ],
+          "traversal_edge_count": 21,
+          "scope": "worst detailed setup path among paths printed in the OpenSTA report"
+        },
+        "diff": {
+          "event_count": 3,
+          "paths_degraded": 0,
+          "paths_improved": 0,
+          "constraints_changed": 0
+        },
+        "ccr": {
+          "diagnosis": "=== CCR Diagnosis: uart_openroad_3 \u2192 uart_openroad_4 ===\nDegraded paths: 0\nDiff events analyzed: 3\n\nNo causal links found. Timing change may be due to\nglobal effects (congestion, optimization noise).",
+          "degraded_paths": 0,
+          "causal_edges": []
+        }
+      },
+      "timing_report": {
+        "source_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+        "snapshot_path": "/mnt/d/Projects/Timing-Closure/gli_flow_runs/uart/iter_4/physical_timing.rpt",
+        "size_bytes": 27441,
+        "sha256": "7ca10e7453c1bc8a2af9551151c027f7ac92ec2867fc3163274394a9cf019036"
+      }
+    },
+    {
+      "iteration": 5,
+      "clock_period_ns": 10.0,
+      "clock_period_ns_is_analysis_hint": true,
+      "wns_ns": 5.38,
+      "tns_ns": 0.0,
+      "num_violations": 0,
+      "setup_violation_count": 0,
+      "hold_violation_count": 0,
+      "timing_evidence_complete": true,
+      "reported_corners": [],
+      "timing_met": true,
+      "design_area_um2": 5389.0,
+      "utilization_percent": 49.0,
+      "area_report_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/logs/sky130hd/gli_uart_f7fc5feb73/base/6_report.log",
+      "changes": {
+        "type": "AI",
+        "pnr_overrides": {
+          "PLACE_DENSITY": "0.85",
+          "CTS_BUF_DISTANCE": "50",
+          "MAX_FANOUT": "12"
+        }
+      },
+      "config": {
+        "PLACE_DENSITY": "0.85",
+        "CORE_UTILIZATION": "40",
+        "MAX_FANOUT": "12",
+        "CTS_BUF_DISTANCE": "50"
+      },
+      "runtime_s": 136.48443841934204,
+      "seg_ccr": {
+        "iteration": 5,
+        "status": "seg_built",
+        "run_id": "uart_openroad_5",
+        "seg_checksum": "127d87bdd4094cfd32aab49aae4009b0d4dcdcc717de543884a52dcc03e67c05",
+        "wns_ns": 5.38,
+        "tns_ns": 0.0,
+        "clock_period_context_ns": 10.0,
+        "clock_period_context_note": "GLI input/report context; the staged SDC controls physical timing.",
+        "reported_setup_path_count": 1,
+        "detail": "",
+        "reported_path_scope": "detailed paths printed by the ORFS/OpenSTA report",
+        "metric_scope": "full-design metrics parsed by ORFSRunner",
+        "setup_violation_count": 0,
+        "hold_violation_count": 0,
+        "timing_evidence_complete": true,
+        "timing_report_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+        "validation_errors": [],
+        "seg_path_graph": {
+          "path_key": "timing_paths/path_0",
+          "source": "uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+          "endpoint": "uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+          "slack_ns": 5.38,
+          "arrival_ns": 4.420000000000001,
+          "required_ns": 9.8,
+          "data_delay_ns": 4.42,
+          "logic_delay_ns": 0.0,
+          "route_delay_ns": 0.0,
+          "logic_levels": 21,
+          "path_type": "max",
+          "cell_count": 21,
+          "cells": [
+            {
+              "id": "design/uart_rx_inst.prescale_reg[0]$_SDFFE_PP0P_",
+              "cell_type": "sky130_fd_sc_hd__dfxtp_1",
+              "incremental_delay_ns": 0.31,
+              "order": 0
+            },
+            {
+              "id": "design/_527_",
+              "cell_type": "sky130_fd_sc_hd__inv_1",
+              "incremental_delay_ns": 0.07,
+              "order": 1
+            },
+            {
+              "id": "design/_912_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 2
+            },
+            {
+              "id": "design/_911_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.13,
+              "order": 3
+            },
+            {
+              "id": "design/_910_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 4
+            },
+            {
+              "id": "design/_909_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 5
+            },
+            {
+              "id": "design/_907_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.15,
+              "order": 6
+            },
+            {
+              "id": "design/_905_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.15,
+              "order": 7
+            },
+            {
+              "id": "design/_903_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 8
+            },
+            {
+              "id": "design/_901_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 9
+            },
+            {
+              "id": "design/_899_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.14,
+              "order": 10
+            },
+            {
+              "id": "design/_896_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.17,
+              "order": 11
+            },
+            {
+              "id": "design/_508_",
+              "cell_type": "sky130_fd_sc_hd__nor3b_1",
+              "incremental_delay_ns": 0.34,
+              "order": 12
+            },
+            {
+              "id": "design/_510_",
+              "cell_type": "sky130_fd_sc_hd__and2_0",
+              "incremental_delay_ns": 0.2,
+              "order": 13
+            },
+            {
+              "id": "design/_888_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.15,
+              "order": 14
+            },
+            {
+              "id": "design/_886_",
+              "cell_type": "sky130_fd_sc_hd__ha_1",
+              "incremental_delay_ns": 0.18,
+              "order": 15
+            },
+            {
+              "id": "design/_587_",
+              "cell_type": "sky130_fd_sc_hd__or3b_2",
+              "incremental_delay_ns": 0.52,
+              "order": 16
+            },
+            {
+              "id": "design/_588_",
+              "cell_type": "sky130_fd_sc_hd__buf_2",
+              "incremental_delay_ns": 0.22,
+              "order": 17
+            },
+            {
+              "id": "design/_589_",
+              "cell_type": "sky130_fd_sc_hd__clkbuf_4",
+              "incremental_delay_ns": 0.22,
+              "order": 18
+            },
+            {
+              "id": "design/_598_",
+              "cell_type": "sky130_fd_sc_hd__nor3_4",
+              "incremental_delay_ns": 0.42,
+              "order": 19
+            },
+            {
+              "id": "design/uart_rx_inst.data_reg[2]$_SDFFCE_PP0P_",
+              "cell_type": "sky130_fd_sc_hd__edfxtp_1",
+              "incremental_delay_ns": 0.0,
+              "order": 20
+            }
+          ],
+          "traversal_edge_count": 21,
+          "scope": "worst detailed setup path among paths printed in the OpenSTA report"
+        },
+        "diff": {
+          "event_count": 0,
+          "paths_degraded": 0,
+          "paths_improved": 0,
+          "constraints_changed": 0
+        },
+        "ccr": {
+          "diagnosis": "=== CCR Diagnosis: uart_openroad_4 \u2192 uart_openroad_5 ===\nDegraded paths: 0\nDiff events analyzed: 0\n\nNo causal links found. Timing change may be due to\nglobal effects (congestion, optimization noise).",
+          "degraded_paths": 0,
+          "causal_edges": []
+        }
+      },
+      "timing_report": {
+        "source_path": "/mnt/d/vlsi_tools/OpenROAD-flow-scripts-2024-12-15-pinned/flow/reports/sky130hd/gli_uart_f7fc5feb73/base/6_finish.rpt",
+        "snapshot_path": "/mnt/d/Projects/Timing-Closure/gli_flow_runs/uart/iter_5/physical_timing.rpt",
+        "size_bytes": 27441,
+        "sha256": "7ca10e7453c1bc8a2af9551151c027f7ac92ec2867fc3163274394a9cf019036"
+      }
+    }
+  ],
+  "best_real_wns_ns": 5.38,
+  "best_real_clock_period_ns": 10.0,
+  "timing_closed": true
+}
