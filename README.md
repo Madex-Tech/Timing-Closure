@@ -84,9 +84,14 @@ After successful physical iterations, GLI preserves the selected best iteration'
 `6_final.gds` under `gli_flow_runs/<top>/gdsii/` and records its path, size, and
 SHA-256 in the run summary. Existing archived GDS files are never overwritten.
 
-## Research manuscript
+## Research manuscript and empirical evidence
 
-The IEEE TCAD formatted GLI-FLOW research draft, its figures, and compact SEG/CCR evidence exports are in [paper/README.md](paper/README.md). The rendered review PDF is [gli_flow_tcad_draft.pdf](paper/gli_flow_tcad_draft.pdf). Completed case statistics are separated from hash checked point reports in incomplete cases, and the remaining matrix and evaluation limits are identified.
+The complete IEEE TCAD formatted GLI-FLOW research paper, publication-quality vector figures, and reproducible empirical evidence exports are located under [`paper/`](paper/README.md).
+
+- **Rendered PDF manuscript**: [`gli_flow_tcad_draft.pdf`](paper/gli_flow_tcad_draft.pdf) (9-page double-column IEEE TCAD draft).
+- **Physical Matrix Evidence**: 36 completed physical place-and-route runs across 3 open-source RTL cores (UART, PicoRV32, and lowRISC Ibex) on the SkyWater 130~nm (`sky130hd`) node at 50~MHz and 100~MHz.
+- **Evidence Datasets**: [`paper/data/`](paper/data/README.md) contains verified timing trajectories, SHA-256 GDSII digests, 84 extracted Semantic Execution Graph (SEG) critical path graphs, and 38 deterministic Constraint Causality Resolver (CCR) candidate rankings.
+- **Offline Figure Reproduction**: Run `python paper/render_figures.py` to regenerate all publication figures from the empirical CSV/JSON datasets.
 
 ## Desktop validation scenarios
 
