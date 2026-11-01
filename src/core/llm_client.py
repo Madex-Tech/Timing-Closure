@@ -22,6 +22,7 @@ import json
 import logging
 import os
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -33,6 +34,8 @@ LLMCaller = Callable[[str, str], str]
 
 def _load_dotenv() -> None:
     """Load .env file from project root if it exists."""
+    if os.environ.get("GLI_DISABLE_DOTENV", "").strip().lower() in {"1", "true", "yes"}:
+        return
     # Search upward from this file for .env
     search = Path(__file__).resolve().parent
     for _ in range(5):
@@ -72,7 +75,7 @@ class LLMEndpoint:
 
     @property
     def available(self) -> bool:
-        return self.api_key is not None
+        return bool(self.api_key and self.api_key.strip())
 
 
 # =============================================================
@@ -125,7 +128,7 @@ AICREDITS_QWEN = LLMEndpoint(
 
 GEMINI_FLASH = LLMEndpoint(
     provider="gemini",
-    model="gemini-3.8-flash",
+    model=os.environ.get("GLI_GEMINI_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash",
     api_key_env="GEMINI_API_KEY",
     base_url="https://generativelanguage.googleapis.com/v1beta",
     temperature=0.4,
@@ -237,8 +240,8 @@ def _make_gemini_caller(ep: LLMEndpoint) -> LLMCaller:
         }
         req = urllib.request.Request(url, data=body, headers=headers, method="POST")
 
-        with urllib.request.urlopen(req, timeout=120) as resp:
-            data = json.loads(resp.read().decode())
+        _, response_body = _gemini_request_bytes(req)
+        data = json.loads(response_body.decode())
 
         candidates = data.get("candidates", [])
         if not candidates:
@@ -251,6 +254,39 @@ def _make_gemini_caller(ep: LLMEndpoint) -> LLMCaller:
         return "\n".join(text_parts)
 
     return call
+
+
+def _gemini_request_bytes(request) -> tuple[int, bytes]:
+    """Request Gemini content with one bounded retry for transient outages."""
+    import urllib.request
+
+    from urllib.error import HTTPError, URLError
+
+    retryable_http = {429, 500, 502, 503, 504}
+    try:
+        timeout = float(os.environ.get("GLI_LLM_TIMEOUT_S", "120"))
+    except (TypeError, ValueError):
+        timeout = 120.0
+    timeout = min(300.0, max(10.0, timeout))
+
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return response.status, response.read()
+        except HTTPError as error:
+            if error.code not in retryable_http or attempt == 1:
+                raise
+            logger.warning(
+                "Gemini returned transient HTTP %d; retrying once after a short delay",
+                error.code,
+            )
+            error.close()
+        except (TimeoutError, URLError, OSError):
+            if attempt == 1:
+                raise
+            logger.warning("Gemini request timed out or disconnected; retrying once")
+        time.sleep(1.0)
+    raise RuntimeError("Gemini request retry ended without a response")
 
 
 def _make_anthropic_caller(ep: LLMEndpoint) -> LLMCaller:

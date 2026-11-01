@@ -102,17 +102,31 @@ class ClosureLoop:
         atlas_path: str | None = None,
         work_dir: str = "./gli_flow_runs",
         enable_rtl_feedback: bool = True,
+        rtl_feedback_llm_call_fn=None,
     ):
         self.max_iterations = max_iterations
         self.convergence_threshold = convergence_threshold_ns
         self.convergence_patience = convergence_patience
 
         self.engine = ExecutionEngine(mode=mode, work_dir=work_dir)
-        self.optimizer = GroundedOptimizer(llm_call_fn=llm_call_fn)
+        # Simulation and report-only modes are used by unit tests and offline
+        # previews. They must not discover credentials from .env and make
+        # implicit external calls. Explicit callers remain available.
+        auto_discover = mode not in {"simulation", "report_only"}
+        self.optimizer = GroundedOptimizer(
+            llm_call_fn=llm_call_fn,
+            auto_discover=auto_discover,
+        )
         self.optimization_plans: list[dict[str, Any]] = []
         self.writer = ConstraintWriter(tool="vivado" if mode == "vivado" else "orfs")
         self.atlas = FailureAtlas(project="closure_loop", store_path=atlas_path)
-        self.rtl_analyzer = RTLFeedbackAnalyzer() if enable_rtl_feedback else None
+        self.rtl_analyzer = (
+            RTLFeedbackAnalyzer(
+                llm_call_fn=rtl_feedback_llm_call_fn,
+                auto_discover=auto_discover,
+            )
+            if enable_rtl_feedback else None
+        )
 
     def run(
         self,

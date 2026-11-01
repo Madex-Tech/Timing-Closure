@@ -8,9 +8,14 @@ the reported path changes; they do not replace ORFS signoff metrics.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from typing import Any
 
-from src.ccr.resolver import CCRResult, resolve as ccr_resolve
+from src.ccr.resolver import (
+    CCR_CANDIDATE_FILTER_POLICY,
+    CCRResult,
+    resolve as ccr_resolve,
+)
 from src.optimization.optimizer import GroundedOptimizer
 from src.parsers.opensta_timing import parse_opensta_report
 from src.runners.orfs_runner import ORFSRunResult
@@ -75,23 +80,16 @@ def _validated_orfs_changes(proposals: dict[str, Any]) -> tuple[dict[str, str], 
     return accepted, rejected
 
 
-def _serialize_worst_setup_path(seg: SEGRun) -> dict[str, Any] | None:
-    """Return a compact, JSON-safe view of the worst reported setup path.
-
-    The serialized path is a sample from the detailed paths printed by STA;
-    full-design WNS/TNS remain separate metrics on the physical run summary.
-    """
-    path_nodes = [
-        node for node in seg.get_timing_paths()
-        if node.properties.get("path_role") != "full_design_summary"
-    ]
-    if not path_nodes:
+def _finite_number(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
         return None
+    return number if math.isfinite(number) else None
 
-    path_node = min(
-        path_nodes,
-        key=lambda node: float(node.properties.get("slack_ns", float("inf"))),
-    )
+
+def _serialize_setup_path(seg: SEGRun, path_node) -> dict[str, Any]:
+    """Return a JSON-safe view of one detailed setup path and its cells."""
     traversals = sorted(
         seg.get_edges_from(path_node.key),
         key=lambda edge: int(edge.properties.get("order", 0)),
@@ -104,21 +102,49 @@ def _serialize_worst_setup_path(seg: SEGRun) -> dict[str, Any] | None:
         cells.append({
             "id": node.key,
             "cell_type": str(node.properties.get("cell_type") or "cell"),
-            "incremental_delay_ns": edge.properties.get("incr_delay_ns"),
+            "incremental_delay_ns": _finite_number(edge.properties.get("incr_delay_ns")),
             "order": int(edge.properties.get("order", 0)),
         })
 
+    properties = path_node.properties
     return {
         "path_key": path_node.key,
-        "source": str(path_node.properties.get("startpoint") or "Unknown"),
-        "endpoint": str(path_node.properties.get("endpoint") or "Unknown"),
-        "slack_ns": float(path_node.properties.get("slack_ns", 0.0)),
-        "path_type": str(path_node.properties.get("path_type") or "max"),
+        "source": str(properties.get("startpoint") or "Unknown"),
+        "endpoint": str(properties.get("endpoint") or "Unknown"),
+        "path_group": str(properties.get("path_group") or "default"),
+        "path_type": str(properties.get("path_type") or "max"),
+        "ordered_traversal_ids": [str(cell["id"]) for cell in cells],
+        "slack_ns": _finite_number(properties.get("slack_ns")),
+        "arrival_ns": _finite_number(properties.get("arrival_ns")),
+        "effective_arrival_ns": _finite_number(properties.get("effective_arrival_ns")),
+        "required_ns": _finite_number(properties.get("required_ns")),
+        "data_delay_ns": _finite_number(properties.get("data_delay_ns")),
+        "logic_delay_ns": _finite_number(properties.get("logic_delay_ns")),
+        "route_delay_ns": _finite_number(properties.get("route_delay_ns")),
+        "reported_cell_arc_count": properties.get("reported_cell_arc_count"),
+        "path_group": properties.get("path_group"),
+        "path_type": str(properties.get("path_type") or "max"),
         "cell_count": len(cells),
         "cells": cells,
         "traversal_edge_count": len(traversals),
-        "scope": "worst detailed setup path among paths printed in the OpenSTA report",
+        "scope": "reported detailed setup path; full-design WNS/TNS are separate metrics",
     }
+
+
+def _serialize_setup_paths(seg: SEGRun) -> list[dict[str, Any]]:
+    """Serialize every detailed setup path printed in the timing report.
+
+    These paths remain a report sample, not an enumeration of every design path.
+    """
+    path_nodes = [
+        node for node in seg.get_timing_paths()
+        if node.properties.get("path_role") != "full_design_summary"
+    ]
+    def slack_key(node):
+        slack = _finite_number(node.properties.get("slack_ns"))
+        return (slack if slack is not None else float("inf"), node.key)
+
+    return [_serialize_setup_path(seg, node) for node in sorted(path_nodes, key=slack_key)]
 
 
 @dataclass
@@ -240,6 +266,7 @@ class PhysicalFeedbackTracker:
 
         validation_errors = seg.validate()
         seg.compute_checksum()
+        serialized_path_graphs = _serialize_setup_paths(seg)
         diff = None
         ccr = None
         diagnosis_error = ""
@@ -276,7 +303,8 @@ class PhysicalFeedbackTracker:
             "timing_evidence_complete": result.timing_evidence_complete,
             "timing_report_path": result.timing_report_path,
             "validation_errors": validation_errors,
-            "seg_path_graph": _serialize_worst_setup_path(seg),
+            "seg_path_graphs": serialized_path_graphs,
+            "seg_path_graph": serialized_path_graphs[0] if serialized_path_graphs else None,
         }
         if diff is not None:
             summary["diff"] = {
@@ -289,17 +317,35 @@ class PhysicalFeedbackTracker:
             summary["diagnosis_error"] = diagnosis_error
         if ccr is not None:
             summary["ccr"] = {
+                "analysis_status": ccr.analysis_status,
+                "scoring_method": "deterministic weighted heuristic; scores are not probabilities or proof of causation",
+                "scoring_weights": dict(ccr.scoring_weights),
                 "diagnosis": ccr.to_diagnosis_text(),
                 "degraded_paths": ccr.total_degraded_paths,
+                "candidate_cause_count": ccr.candidate_cause_count,
+                "candidate_exclusion_counts": dict(ccr.candidate_exclusion_counts),
+                "candidate_filter_policy": CCR_CANDIDATE_FILTER_POLICY,
+                "ranked_cause_count": len(ccr.get_cause_rankings()),
+                "cause_rankings": ccr.get_cause_rankings(),
+                "scored_path_edge_count": len(ccr.causal_edges),
                 "causal_edges": [
                     {
                         "rank": edge.rank,
+                        "fingerprint": edge.fingerprint,
+                        "event_type": edge.diff_event.event_type.value,
+                        "node_key": edge.diff_event.node_key,
                         "path_key": edge.path_key,
                         "cause": edge.diff_event.description,
                         "score": edge.total_score,
+                        "component_scores": {
+                            "proximity": edge.proximity_score,
+                            "magnitude": edge.magnitude_score,
+                            "breadth": edge.breadth_score,
+                            "precedent": edge.precedent_score,
+                        },
                         "evidence": list(edge.evidence),
                     }
-                    for edge in ccr.get_top_causes(10)
+                    for edge in ccr.get_top_causes(len(ccr.causal_edges))
                 ],
             }
             self.pending_changes = {}

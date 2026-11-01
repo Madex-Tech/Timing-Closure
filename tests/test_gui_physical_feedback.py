@@ -68,6 +68,13 @@ def test_seg_ccr_visualization_draws_reported_path_and_ranked_causes():
                 "score": 0.75,
                 "evidence": ["WNS degraded by 0.12 ns"],
             }],
+            "cause_rankings": [{
+                "rank": 1,
+                "cause": "Place density changed",
+                "score": 0.75,
+                "evidence": ["WNS degraded by 0.12 ns"],
+                "supporting_path_count": 1,
+            }],
         },
     }]
 
@@ -96,4 +103,22 @@ def test_seg_ccr_visualization_has_explicit_empty_states():
     seg_messages = [item[2].get("text", "") for item in app.seg_graph_canvas.items]
     ccr_messages = [item[2].get("text", "") for item in app.ccr_graph_canvas.items]
     assert any("No detailed setup path" in message for message in seg_messages)
-    assert any("CCR comparison is not available" in message for message in ccr_messages)
+    assert any("No comparison exists for this baseline" in message for message in ccr_messages)
+
+
+def test_ccr_no_degradation_state_is_distinct_from_missing_comparison():
+    app = GLITimingClosureApp.__new__(GLITimingClosureApp)
+    app.seg_graph_canvas = _Canvas(700, 180)
+    app.ccr_graph_canvas = _Canvas(700, 150)
+    app.seg_graph_caption = _Label()
+    app.ccr_graph_caption = _Label()
+    app._physical_feedback_records = [{
+        "ccr": {"analysis_status": "no_degradation", "degraded_paths": 0, "causal_edges": []},
+    }]
+    app._selected_physical_feedback_index = 0
+
+    app._draw_seg_ccr_graphs()
+
+    messages = [item[2].get("text", "") for item in app.ccr_graph_canvas.items]
+    assert any("No timing degradation detected" in message for message in messages)
+    assert "CCR completed; no cause ranking was needed." in app.ccr_graph_caption.options["text"]

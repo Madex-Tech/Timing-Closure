@@ -344,7 +344,7 @@ def test_grounded_optimizer():
     ccr = ccr_resolve(baseline, current, diff)
 
     # No LLM — uses deterministic fallback
-    optimizer = GroundedOptimizer(llm_call_fn=None)
+    optimizer = GroundedOptimizer(auto_discover=False)
     plan = optimizer.optimize(ccr_result=ccr, iteration=0)
 
     print(f"  Assessment: {plan.assessment[:80]}...")
@@ -370,7 +370,7 @@ def test_full_pipeline():
     print("TEST 6: Full GLI-FLOW Pipeline (2 iterations)")
     print("=" * 60)
 
-    pipeline = GLIFlowPipeline(project="test_ibex")
+    pipeline = GLIFlowPipeline(project="test_ibex", auto_discover=False)
 
     # --- Iteration 1: Baseline (no diff/CCR yet) ---
     seg1 = build_synthetic_seg("iter1", wns_ns=-1.5)

@@ -3785,9 +3785,22 @@ class GLITimingClosureApp:
         slack = graph.get("slack_ns")
         slack_value = float(slack) if isinstance(slack, (int, float)) and math.isfinite(float(slack)) else None
         path_color = COLORS["negative"] if slack_value is not None and slack_value < 0 else COLORS["accent"]
+        path_metrics = []
+        data_delay = graph.get("data_delay_ns")
+        if isinstance(data_delay, (int, float)) and math.isfinite(float(data_delay)):
+            path_metrics.append(f"data delay {float(data_delay):.3f} ns")
+        cell_arcs = graph.get("reported_cell_arc_count")
+        if isinstance(cell_arcs, int):
+            path_metrics.append(f"{cell_arcs} reported cell arcs")
+        header = (
+            f"Reported path slack {slack_value:+.3f} ns" if slack_value is not None
+            else "Reported setup path"
+        )
+        if path_metrics:
+            header += "  ·  " + "  ·  ".join(path_metrics)
         canvas.create_text(
             16, 12,
-            text=(f"Reported path slack {slack_value:+.3f} ns" if slack_value is not None else "Reported setup path"),
+            text=header,
             anchor="w", fill=path_color, font=("Segoe UI Semibold", 9),
         )
 
@@ -3857,21 +3870,39 @@ class GLITimingClosureApp:
         ccr = record.get("ccr")
         ccr = ccr if isinstance(ccr, dict) else {}
         raw_causes = ccr.get("causal_edges")
-        causes = [item for item in raw_causes if isinstance(item, dict)] if isinstance(raw_causes, list) else []
+        pair_edges = [item for item in raw_causes if isinstance(item, dict)] if isinstance(raw_causes, list) else []
+        raw_rankings = ccr.get("cause_rankings")
+        if isinstance(raw_rankings, list):
+            causes = [item for item in raw_rankings if isinstance(item, dict)]
+        else:
+            causes = pair_edges
         if not causes:
-            self._draw_feedback_empty(
-                canvas,
-                "CCR comparison is not available for this iteration.",
-                "A comparative diagnosis requires two successful physical runs with valid SEG data.",
-            )
-            self.ccr_graph_caption.configure(
-                text="No causal ranking was returned for the selected iteration."
-            )
+            status = str(ccr.get("analysis_status") or "").strip().lower()
+            if record.get("diagnosis_error"):
+                message = "CCR analysis failed for this iteration."
+                detail = str(record.get("diagnosis_error"))
+            elif not ccr and record.get("iteration", 0) not in (0, None):
+                message = "CCR comparison is unavailable for this iteration."
+                detail = str(record.get("detail") or "The SEG data could not support a run-to-run comparison.")
+            elif not ccr:
+                message = "No comparison exists for this baseline iteration."
+                detail = "CCR needs a prior successful physical run with valid SEG data."
+            elif status == "no_degradation" or ccr.get("degraded_paths") == 0:
+                message = "No timing degradation detected."
+                detail = "CCR completed; no cause ranking was needed."
+            elif status == "no_candidate_causes":
+                message = "Timing degradation detected; no candidate changes were found."
+                detail = "The reports contain no attributable non-timing SEG changes."
+            else:
+                message = "Timing degradation detected; no cause ranked above threshold."
+                detail = "No score is invented when CCR has insufficient supporting evidence."
+            self._draw_feedback_empty(canvas, message, detail)
+            self.ccr_graph_caption.configure(text=detail)
             return
 
         width = max(360, canvas.winfo_width())
         height = max(90, canvas.winfo_height())
-        row_height = 50
+        row_height = 64
         top = 8
         canvas.delete("all")
         canvas.configure(scrollregion=(0, 0, width, max(height, top + row_height * len(causes) + 4)))
@@ -3917,15 +3948,32 @@ class GLITimingClosureApp:
             evidence = cause.get("evidence")
             evidence_items = [str(item).strip() for item in evidence if str(item).strip()] if isinstance(evidence, list) else []
             evidence_text = " · ".join(evidence_items[:2]) or "No supporting evidence text was recorded."
+            components = cause.get("component_scores")
+            if isinstance(components, dict) and components:
+                component_text = "  ".join(
+                    f"{name[:1].upper()} {float(value):.2f}"
+                    for name, value in components.items()
+                    if isinstance(value, (int, float)) and math.isfinite(float(value))
+                )
+            else:
+                component_text = "Component scores not recorded."
             evidence_chars = max(32, int((width - 28) / 6))
             if len(evidence_text) > evidence_chars:
                 evidence_text = evidence_text[:evidence_chars - 1].rstrip() + "…"
             canvas.create_text(
-                bar_left, y + 39, text=evidence_text, anchor="w",
+                bar_left, y + 39, text=component_text, anchor="w",
                 fill=COLORS["muted"], font=("Segoe UI", 7),
             )
+            canvas.create_text(
+                bar_left, y + 54, text=evidence_text, anchor="w",
+                fill=COLORS["muted"], font=("Segoe UI", 7),
+            )
+        ranking_label = "unique ranked change(s)" if isinstance(raw_rankings, list) else "ranked path-change edge(s)"
         self.ccr_graph_caption.configure(
-            text=f"{len(causes)} ranked causal event(s). Bar length is relative within this iteration; scores are not probabilities. Scroll to inspect all causes."
+            text=(
+                f"{len(causes)} {ranking_label}. Bar length is relative within this iteration; "
+                "scores are heuristic rankings, not probabilities or proof of causation. Scroll to inspect all causes."
+            )
         )
 
     def _configure_metric_title(self, key: str, title: str) -> None:

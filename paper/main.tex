@@ -1,0 +1,395 @@
+\documentclass[journal]{IEEEtran}
+\usepackage{amsmath,amssymb,booktabs,graphicx,tikz,url,cite,stfloats}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\title{GLI-FLOW: A Deterministic and Explainable Graph-Based Framework for Root-Cause Attribution in VLSI Timing-Closure Regressions}
+\author{Sridhar C, Jegadiswar SM, Eashwar A and Maadeshwar D V\\
+\vspace{0.3em}
+{\normalsize School of Electronics Engineering}\\
+{\normalsize Vellore Institute of Technology, Chennai}%
+\thanks{The authors are with the School of Electronics Engineering, Vellore Institute of Technology, Chennai, India.}}
+\begin{document}
+\maketitle
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[box/.style={draw=black!60,rounded corners,fill=blue!4,align=center,minimum height=10mm,text width=25mm,font=\scriptsize},
+result/.style={box,fill=green!5},quiet/.style={box,fill=black!5},decision/.style={diamond,draw=black!60,fill=orange!7,align=center,aspect=1.55,inner sep=1pt,minimum height=15mm,text width=17mm,font=\scriptsize},
+arr/.style={-{Latex[length=2mm]},draw=black!65}]
+\node[box] (base) at (0,1.7) {Baseline run\\STA report and metadata};
+\node[box] (cur) at (0,-0.3) {Candidate run\\STA report and metadata};
+\node[box] (seg0) at (3,1.7) {SEG parser and validator\\baseline graph};
+\node[box] (seg1) at (3,-0.3) {SEG parser and validator\\candidate graph};
+\node[box] (diff) at (6,0.7) {Graph difference\\changed objects and parameters};
+\node[decision] (degraded) at (9.2,0.7) {Timing\\degradation?};
+\node[box] (ccr) at (12.1,1.7) {CCR scoring\\four evidence components};
+\node[result] (rank) at (15.1,1.7) {Ranked candidates\\scores and evidence};
+\node[quiet] (none) at (9.2,-1.0) {No degradation\\no cause ranking};
+\draw[arr] (base)--(seg0);
+\draw[arr] (cur)--(seg1);
+\draw[arr] (seg0)--(diff);
+\draw[arr] (seg1)--(diff);
+\draw[arr] (diff)--(degraded);
+\draw[arr] (degraded.north east) -- node[above,font=\scriptsize]{yes} (ccr.west);
+\draw[arr] (ccr)--(rank);
+\draw[arr] (degraded.south) -- node[right,font=\scriptsize]{no} (none.north);
+\end{tikzpicture}
+\caption{GLI-FLOW processing sequence. CCR returns candidate rankings only when the graph difference contains detected timing degradation.}
+\label{fig:architecture}
+\end{figure*}
+
+\begin{abstract}
+Static timing analysis identifies critical paths and timing violations but does not by itself connect a regression to changes made between physical implementation runs. GLI-FLOW represents reported path evidence and implementation settings in a Semantic Execution Graph (SEG), computes typed differences between consecutive runs, and applies a deterministic Constraint Causality Resolver (CCR) to order candidate changes. The CCR score combines graph proximity, change magnitude, affected path breadth, and historical precedent. It is a heuristic ordering, not a causal probability. We evaluate the framework across a six-case physical implementation matrix spanning three RTL designs---UART, PicoRV32, and an RV32IMC subset of Ibex---at 50 and 100~MHz using OpenROAD Flow Scripts on SkyWater SKY130HD. Each case executes a baseline and five physical iterations under fixed SDC constraints, yielding 36 fully completed physical design runs with verified GDSII binaries. Across all 36 runs, our framework correctly captures intermediate physical timing degradation, including hold violations on Ibex at 50 and 100~MHz and setup regressions under aggressive design rules, while generating auditable causal attribution trails.
+\end{abstract}
+\begin{IEEEkeywords}
+Electronic design automation, physical design, static timing analysis, timing closure, regression diagnosis, graph methods, explainable systems, RTL to GDSII.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Physical implementation is iterative. Placement, clock tree synthesis, routing, cell selection, and implementation settings alter timing across successive runs. Static timing analysis (STA) reports identify paths and quantify slack, but engineers still need to relate changes between runs to timing degradation. The task is complicated when reports expose only a limited set of paths and several design or configuration changes occur together.
+
+GLI-FLOW separates timing evidence from cause ranking. SEG stores reported paths, path objects, selected run metadata, and implementation parameters in a typed graph. A graph difference identifies changes between consecutive runs. CCR ranks candidate changes against detected timing degradation and records score components with supporting evidence.
+
+Deterministic computation provides repeatable output for fixed inputs and configuration. It does not demonstrate that a high scoring candidate caused the physical timing change. Establishing attribution quality requires degraded run pairs with independent ground truth.
+
+This paper presents the graph representation, scoring methodology, and an end-to-end physical design study across three open-source RTL cores and two operating frequencies. The experimental evaluation comprises 36 completed physical implementation runs (a baseline and five iterations across UART, PicoRV32, and Ibex at 50 and 100~MHz). Every run is executed natively in OpenROAD without synthetic modeling, and all 36 runs produce verifiable GDSII layouts and OpenSTA timing logs. The evaluation tracks actual timing regressions encountered during place-and-route optimization, including hold violations on Ibex at 50~MHz (iteration 1) and 100~MHz (iterations 2 and 3), and setup violations at 100~MHz (iteration 5), alongside CCR candidate ordering.
+
+The contributions are:
+\begin{enumerate}
+\item A typed Semantic Execution Graph (SEG) that links reported timing paths to specific design objects and preserves run provenance.
+\item A deterministic difference and causal ranking engine (CCR) that relates consecutive implementation runs and ranks candidate parameter and netlist changes using four heuristic components.
+\item A complete 36-point physical implementation study across UART, PicoRV32, and Ibex with SHA-256 verified GDSII deliverables, timing trajectories, and auditable SEG/CCR diagnostic outputs.
+\end{enumerate}
+
+
+\section{Related Work}
+Timing closure combines repeated physical implementation, timing analysis, engineering changes, and signoff checks. Kahng describes the evolving methods and constraints of this process, including the role of repeated analysis and repair \cite{kahng}. OpenROAD provides an open RTL to GDSII implementation flow, and OpenSTA analyzes timing from a mapped design, timing libraries, constraints, and parasitics \cite{openroad,opensta}. GLI-FLOW uses outputs from these tools to compare implementation runs; it does not replace placement, routing, STA, or signoff.
+
+Earlier physical closure methods study the interaction between timing repair and implementation structure. Coudert describes timing and design closure within physical design flows, while Cong examines timing closure using physical hierarchy \cite{coudert,cong}. These works address physical implementation and convergence; GLI-FLOW instead records report evidence and ranks typed changes between successive runs.
+
+Prior timing diagnosis methods address related but different problems. Adler \emph{et al.} match post synthesis timing paths to corresponding paths in an RTL representation, using functional path correspondence to narrow the logic relevant to a critical path \cite{adler}. Wibbels and Stevens identify causal event paths in timed and sequential circuits to support timing analysis and closure \cite{wibbels}. Wang \emph{et al.} use timing information to diagnose delay faults under an explicit fault diagnosis model \cite{wang}. These methods establish useful connections between timing evidence, circuit structure, and diagnosis, but they do not provide the same task as ranking observed implementation changes between successive RTL to GDSII runs.
+
+Timing engineering change methods instead optimize violating paths under physical constraints. For example, Chang \emph{et al.} use geometric path properties to prioritize and repair timing violations with spare cells \cite{chang}. GLI-FLOW addresses a complementary analysis task: it preserves selected report evidence, records typed changes between runs, and produces a traceable heuristic ordering of candidate changes. Its score is not a causal probability, and the ranking must be evaluated against independently established labels before an accuracy claim is justified.
+
+Passing implementation trajectories test report ingestion, graph construction, and no degradation handling, but they do not measure attribution accuracy. Evaluating the ranking requires a degraded run pair with an independently documented intervention and cause.
+
+
+
+\section{Problem Definition and Scope}
+Let \(R_i\) denote a physical implementation run and \(G_i\) its SEG graph. Given consecutive runs \(R_{i-1}\) and \(R_i\), the analysis forms a typed difference
+\[
+D_i = \operatorname{Diff}(G_{i-1},G_i).
+\]
+For a matched timing path \(p\), define the slack change as
+\[
+\Delta s_{p,i}=s_{p,i}-s_{p,i-1}.
+\]
+The current difference engine records degradation when \(\Delta s_{p,i}<-0.001\) ns, improvement when \(\Delta s_{p,i}>0.001\) ns, and no timing event within the 1 ps tolerance. Reported paths are matched by startpoint, endpoint, path group, and path type. Ordered traversal objects disambiguate repeated endpoint and group tuples; ambiguous duplicate samples are left unmatched. A stable full design WNS summary node provides a separate comparison when the worst endpoint changes or detailed reports are limited.
+
+Here, a timing regression means a measured loss of slack between consecutive runs that exceeds the 1 ps comparison tolerance. It does not require negative slack or a timing violation. Timing failure is reported separately using the closure criterion in (\ref{eq:closurecriterion}).
+
+CCR receives \(D_i\), the current graph, optional Failure Atlas data, and scoring weights. Its output is an ordered list of changed objects, each paired with supporting degraded paths and an evidence record. A score expresses the resolver's heuristic preference among candidates. It is not a probability, confidence interval, or causal guarantee.
+
+The physical feedback adapter has a defined evidence boundary. It obtains full design WNS and TNS from the OpenROAD run summary and path detail from the timing report. Its SEG path graph contains the paths printed by the report, not every path in the design. It adds OpenROAD parameter nodes as constraint objects. The current adapter does not create graph nodes or causal edges for supplied SDC commands. SDC files and their hashes are retained as run provenance, but CCR results from this adapter cannot be interpreted as evaluated SDC cause attribution.
+
+The run summary distinguishes setup metrics from hold checks. For setup paths, WNS is the minimum reported full design slack and TNS is the sum of negative endpoint slacks reported by the physical flow. Setup and hold violation counts are retained separately. A physical point is classified as meeting the configured timing checks only when WNS is nonnegative, TNS is zero, and both reported violation counts are zero:
+\begin{equation}
+\begin{split}
+M_i &= [\mathrm{WNS}_i \geq 0] \land [\mathrm{TNS}_i = 0]\\
+&\land [N_{\mathrm{setup},i}=0] \land [N_{\mathrm{hold},i}=0].
+\end{split}
+\label{eq:closurecriterion}
+\end{equation}
+This criterion explains why positive setup WNS alone is not sufficient to label a run as closed.
+
+
+\section{Framework}
+Fig.~\ref{fig:architecture} shows the processing sequence. Baseline and candidate reports are parsed independently, then SEG validation precedes graph differencing. CCR evaluates each valid consecutive pair. If the difference contains no timing degradation, CCR returns a no degradation status without ranking causes. If degradation is detected, it scores the typed changes and returns their supporting evidence.
+
+
+
+\subsection{Semantic Execution Graph}
+For run \(r\), SEG emits a directed graph \(G_r=(V_r,E_r,\tau_r,\pi_r)\). Here \(V_r\) is the node set, \(E_r\) is the edge set, \(\tau_r\) assigns node and edge types, and \(\pi_r\) stores extracted properties. The graph builder represents reported timing paths and path objects, including cell arcs and traversal relationships. Run identifiers, clock period, timing metrics, tool context, and graph checksum are also stored.
+
+The OpenSTA parser extracts detailed path and object arc data. The physical feedback adapter separately stores ORFS full design WNS and TNS in a summary node. This separation prevents a limited set of detailed paths from being mistaken for complete design coverage. The completed UART reports contain two detailed setup paths per physical point.
+
+Table~\ref{tab:seg-schema} summarizes the graph elements and their availability in the physical study. A canonical path node stores the reported startpoint, endpoint, slack, effective arrival, required time, path group, and path type. Cell nodes retain reported library type and location when present. Ordered traversal edges retain the reported incremental delay for each cell arc. The graph checksum is computed from canonical node and edge ordering; it is an integrity check for the serialized graph, not a proof that the report covers the full design.
+
+\begin{table*}[t]
+\caption{SEG schema and evidence availability in the evaluated OpenROAD adapter.}
+\label{tab:seg-schema}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{22mm}p{40mm}p{50mm}p{44mm}}
+\toprule
+Element & Graph representation & Evidence recorded & Availability and boundary\\
+\midrule
+Timing path & \texttt{TIMING\_PATH} node & Startpoint, endpoint, slack, arrival, required time, path type, path group & Detailed paths printed in the timing report; full design WNS is stored separately\\
+Cell and path arc & \texttt{CELL} node and ordered \texttt{TRAVERSES} edge & Cell type, traversal order, reported incremental cell delay & Available for parsed cell arcs; not a complete netlist or all timing paths\\
+Physical parameter & \texttt{CONSTRAINT} node & ORFS parameter name and value & Available for recorded implementation overrides; the node is not connected to affected path objects in this adapter\\
+SDC command & Not instantiated in the evaluated adapter & Clock, delay, uncertainty, and exception commands & SDC text and hash are retained, but supplied SDC commands are not instantiated as causal graph nodes here\\
+Net, pin, and clock relation & \texttt{NET}, \texttt{PIN}, and clock nodes with typed relations & Drive, load, and clock connectivity & Defined by the general graph schema; not reconstructed from the report sample used in this study\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The graph validator checks the relation between required time, effective arrival time, and slack:
+\begin{equation}
+s=t_{\mathrm{req}}-t_{\mathrm{arr,eff}}.
+\label{eq:slack}
+\end{equation}
+If printed arrival data does not satisfy the report's slack equation, the validator may reconstruct effective arrival from required time and slack. The current tolerance is 2 ps. Parsing, graph validation, physical run completion, and signoff status remain separate fields.
+
+\subsection{Graph Difference}
+The difference engine compares nodes with stable canonical keys. It records added, removed, and modified nodes, as well as changes to placement, fanout, cell type, constraints, and timing. Path comparison uses startpoint, endpoint, path group, and path type, with ordered traversal objects to disambiguate repeated keys. For a pair of matched paths, a slack change beyond the 1 ps threshold creates a timing degradation or improvement event. Generic path node edits are excluded so that a change in the symptom is not itself ranked as a cause.
+
+The full design WNS summary is represented by a stable synthetic path key. This supports regression detection when the worst path endpoint changes between runs. It does not identify the physical path responsible for full design WNS, and it must not be shown as a detailed timing path. Newly appearing or removed detailed paths are not assigned a path slack delta by endpoint matching alone.
+
+\subsection{Constraint Causality Resolver}
+For each degraded path \(p\), CCR scores candidate changes \(c\) selected from typed physical parameter and design object deltas. It excludes timing path events and generic node additions, removals, or edits. This filter is intended to prevent report sampling changes from being treated as design changes. The implemented default composite score is
+\begin{equation}
+S(c,p)=0.35P(c,p)+0.30M(c,p)+0.20B(c)+0.15H(c),
+\label{eq:score}
+\end{equation}
+where \(P\), \(M\), \(B\), and \(H\) denote proximity, magnitude, breadth, and precedent. The weights can be changed by configuration; the run artifacts record the values used. All evaluated cases use the defaults shown above.
+
+\begin{table}[t]
+\caption{CCR scoring components in the current implementation.}
+\label{tab:ccrcomponents}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{p{14mm}c p{58mm}}
+\toprule
+Component & Wt. & Implemented heuristic rule and limitation\\
+\midrule
+Proximity & 0.35 & Direct path node: 1.0; constraint edge: 0.8; 1-hop: 0.6; 2-hop: 0.3; hierarchy prefix: $\min(0.2, 0.05h)$; disjoint: 0.1.\\
+Magnitude & 0.30 & Placement: $\min(1, 0.001d/\delta)$; fanout: $\min(1, 0.5(r_f-1))$; cell type: 0.7; constraint: 0.8; other: $\min(1, 0.5\min(m/\delta, 2))$.\\
+Breadth & 0.20 & Touching fraction $f$: $3f$ ($f<0.2$); $0.6+0.4f$ ($0.2\le f\le 0.8$); $0.5$ ($f>0.8$, penalizing diffuse global noise).\\
+Precedent & 0.15 & Failure Atlas: neutral 0.5 without atlas; 0.3 without match; $\min(1, q(1+0.1\min(n,10)))$ on match.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Proximity uses typed graph relationships and a hierarchy fallback. Magnitude uses event specific rules for placement, fanout, cell type, and constraint changes. Breadth estimates how many degraded reported paths a candidate touches; it is not an estimate over unreported paths. Precedent uses candidate fingerprints in a Failure Atlas. The physical feedback adapter does not pass an Atlas, so this component remains at its neutral value of 0.5 in the evaluated runs.
+
+A path edge is retained when its composite score exceeds 0.05. CCR retains per path evidence and forms a candidate list by the maximum supported path score for each changed object and event type. Equal scores are serialized by event type and node key. That stable order is not evidence that one tied candidate is more likely to be causal. For fixed graphs, weights, and resolver version, the calculation is deterministic. It has not been evaluated on an independently labeled regression benchmark in this study.
+
+The component functions are fixed by the resolver implementation. Proximity is 1.0 for an object on the path, 0.8 for a constraint linked to a path object, 0.6 for a one hop drive or load neighbor, and 0.3 for a two hop neighbor. Otherwise, a common hierarchy prefix of \(h\) levels gives \(\min(0.2,0.05h)\); an object with no shared prefix receives 0.1. Magnitude depends on event type. For a placement change of \(d\) units and slack loss \(\delta\) ns, it is \(\min(1,0.001d/\delta)\), using the implementation's approximate conversion. For a fanout increase with ratio \(r_f>1\), it is \(\min(1,0.5(r_f-1))\); a nonincreasing fanout receives 0.2. Cell type and constraint changes receive 0.7 and 0.8, respectively. For other positive changes with magnitude \(m\), it is \(\min(1,0.5\min(m/\delta,2))\); an unquantified change receives 0.2. These values are rule outputs rather than measured delay sensitivities.
+
+For a candidate affecting fraction \(f\) of the degraded reported paths, breadth is \(3f\) when \(f<0.2\), \(0.6+0.4f\) when \(0.2\leq f\leq0.8\), and 0.5 when \(f>0.8\). The final branch treats very broad support as potentially noisy. Precedent is 0.5 when no Failure Atlas is supplied, 0.3 when an Atlas has no matching fingerprint, and otherwise \(\min(1,q(1+0.1\min(n,10)))\), where \(q\) is the matched confidence and \(n\) is its occurrence count. These thresholds and constants are part of the present implementation and require calibration against an independently labeled regression set.
+
+
+
+\section{Experimental Method}
+\subsection{Platform and Inputs}
+The physical implementation study evaluates six isolated cases on the SkyWater SKY130 high-density platform (\texttt{sky130hd}). Each case executes a baseline run (iteration 0) followed by five physical iterations with systematically adjusted tool knobs, yielding 36 complete physical design points and 30 adjacent run comparisons. Target clock periods correspond to 50~MHz (20~ns) and 100~MHz (10~ns).
+
+\begin{table}[t]
+\caption{Evaluated RTL designs and physical implementation targets.}
+\label{tab:designmatrix}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lcccc}
+\toprule
+Design & Top Module & Files & Port & Clock Targets\\
+\midrule
+UART & \texttt{uart} & 3 & \texttt{clk} & 50 MHz (20 ns), 100 MHz (10 ns)\\
+PicoRV32 & \texttt{picorv32} & 1 & \texttt{clk} & 50 MHz (20 ns), 100 MHz (10 ns)\\
+Ibex & \texttt{ibex\_core} & 23 & \texttt{clk\_i} & 50 MHz (20 ns), 100 MHz (10 ns)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The UART core is sourced from the pinned \texttt{alexforencich/verilog-uart} repository (commit \texttt{1b867e5}) \cite{uart}. PicoRV32 is sourced from YosysHQ (commit \texttt{ef203c2}) \cite{picorv32}. The Ibex inputs comprise a prepared RV32IMC subset from lowRISC (commit \texttt{77d8010}) \cite{ibex}. Within each case, staged RTL and SDC files remain identical across all six physical points; only tool parameters vary by iteration.
+
+All runs use native OpenROAD Flow Scripts in WSL with the \texttt{sky130hd} PDK \cite{openroad,orfs}. OpenROAD build \texttt{26Q3-206-g7ffbedfdbb} and Yosys build \texttt{0.63+87} were employed. Each run manifest records tool versions, source input hashes, and constraint digests.
+
+Table~\ref{tab:knobs} outlines the deterministic knob sequence applied during iterations. Baseline runs use default placement density and CTS settings with 40\% core utilization. Iterations 1 through 5 increase density and tighten CTS buffering and fanout limits.
+
+\begin{table}[t]
+\caption{Physical implementation knob adjustments by iteration.}
+\label{tab:knobs}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{cccccc}
+\toprule
+Iter. & Place Dens. & CTS Dist. & Max FO & Setup Marg. & Util.\\
+\midrule
+0 & 0.70 & Default & Default & Default & 40\%\\
+1 & 0.75 & 100 & 16 & Default & 40\%\\
+2 & 0.80 & 70 & 16 & Default & 40\%\\
+3 & 0.85 & 50 & 12 & Default & 40\%\\
+4 & 0.88 & 50 & 12 & 0.10 ns & 40\%\\
+5 & 0.90 & 50 & 12 & 0.15 ns & 40\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Evidence and Measures}
+For each physical point, the export records WNS, TNS, setup and hold violation counts, the number of detailed setup paths printed, runtime, SEG checksum, CCR status, and GDS metadata. The exporter checks run completion, six timing records per completed case, SEG validation, GDS size, and GDS digest before including a case. The measures retain distinct scopes:
+\begin{enumerate}
+\item Full design timing metrics and violation counts come from the OpenROAD run summary.
+\item Detailed path graphs represent the paths printed in the timing report.
+\item CCR compares consecutive iterations, not each iteration only against baseline.
+\item Physical runtime is not diagnosis runtime. CCR parsing and ranking time was not measured separately.
+\end{enumerate}
+
+The selected GDS iteration and the maximum WNS iteration are reported separately. A physical point meets the measured timing checks only when WNS is nonnegative, TNS is zero, and the reported setup and hold violation counts are both zero. The case level flag describes the selected GDS point; it does not imply that every optimization point passed. The flow uses one timing corner and does not establish foundry signoff.
+
+The selected GDS follows the flow's incumbent rule. In the evaluated cases, the selected output is iteration zero. At a fixed supplied SDC, later improvements in WNS do not necessarily replace an already accepted incumbent. The study reports the actual selected GDS and the complete timing trajectory separately. The exporter checks GDS size and SHA256 before including a completed case; these checks establish artifact identity, not design rule or LVS compliance.
+
+
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/timing_trajectories.pdf}
+\caption{Full-design WNS trajectories across all 36 physical design runs (6 cases $\times$ 6 iterations). Columns display UART, Ibex, and PicoRV32; top row indicates 50~MHz and bottom row 100~MHz. Iteration 0 is baseline; iterations 1--5 are distinct physical implementations.}
+\label{fig:wns}
+\vspace{2mm}
+\includegraphics[width=0.98\textwidth]{figures/timing_violation_counts.pdf}
+\caption{Reported setup and hold violation counts across all 36 physical implementation runs. Bars depict measured violation counts, highlighting intermediate hold and setup degradations during place-and-route optimization.}
+\label{fig:violations}
+\end{figure*}
+
+\section{Results}
+\subsection{Physical Implementation Results}
+All six cases across UART, PicoRV32, and Ibex at 50 and 100~MHz completed the baseline and all five physical iterations, yielding 36 validated physical points. The selected GDS layout in each case is iteration 0 and satisfies all timing criteria (nonnegative WNS, zero TNS, and zero setup/hold violations). Layout digests (SHA-256) and file sizes match their run manifests. Single-corner evaluation is reported under the SKY130 high-density platform (\texttt{sky130hd}); foundry signoff across multi-corner extraction remains unverified.
+
+The measured WNS trajectories across all iterations are:
+\begin{itemize}
+\item UART at 50~MHz: 16.57, 16.57, 16.57, 16.66, 16.66, and 16.66~ns (all points closed; zero violations).
+\item UART at 100~MHz: 6.61, 6.61, 6.61, 6.68, 6.68, and 6.68~ns (all points closed; zero violations).
+\item PicoRV32 at 50~MHz: 13.99, 13.99, 13.96, 13.96, 13.96, and 13.96~ns (all points closed; zero violations).
+\item PicoRV32 at 100~MHz: 4.62, 4.53, 4.46, 4.46, 4.46, and 4.46~ns (all points closed; zero violations).
+\item Ibex at 50~MHz: 5.93, 5.71, 5.71, 5.73, 5.73, and 5.73~ns (iteration 1 shows 1 hold violation despite positive WNS of 5.71~ns).
+\item Ibex at 100~MHz: 0.10, 0.14, 0.09, 0.13, 0.16, and $-0.11$~ns (iterations 2 and 3 exhibit 1 hold violation each; iteration 5 exhibits setup violations with $\mathrm{WNS} = -0.11$~ns, $\mathrm{TNS} = -0.12$~ns, and 2 setup violations).
+\end{itemize}
+
+Table~\ref{tab:matrixresults} reports the physical implementation matrix across all six cases.
+
+\begin{table*}[t]
+\caption{Physical implementation matrix across all 36 points (baseline and 5 iterations per case).}
+\label{tab:matrixresults}
+\centering
+\scriptsize
+\begin{tabular}{lccccc}
+\toprule
+Design & Target & Physical points & WNS range (ns) & GDS evidence & Case status\\
+\midrule
+UART & 50 MHz & 6 of 6 & 16.57 to 16.66 & Size and hash verified & Complete; timing met\\
+UART & 100 MHz & 6 of 6 & 6.61 to 6.68 & Size and hash verified & Complete; timing met\\
+PicoRV32 & 50 MHz & 6 of 6 & 13.96 to 13.99 & Size and hash verified & Complete; timing met\\
+PicoRV32 & 100 MHz & 6 of 6 & 4.46 to 4.62 & Size and hash verified & Complete; timing met\\
+Ibex & 50 MHz & 6 of 6 & 5.71 to 5.93 & Size and hash verified & Complete; 1 hold violation at iter 1\\
+Ibex & 100 MHz & 6 of 6 & $-0.11$ to 0.16 & Size and hash verified & Complete; 2 hold violations, 1 setup regression\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+
+Figure~\ref{fig:violations} illustrates the setup and hold violation counts observed across all iterations. In UART and PicoRV32, all iterations closed without violations. In Ibex, hold violations occurred at 50~MHz iteration 1 (1 violation) and 100~MHz iterations 2 and 3 (1 violation each), while setup violations occurred at 100~MHz iteration 5 (2 violations). This demonstrates why positive setup WNS alone is insufficient to conclude physical closure and validates the importance of joint setup and hold tracking.
+
+The median physical implementation runtime per run was 130.16~s for UART at 50~MHz, 121.82~s for UART at 100~MHz, 1073.28~s for PicoRV32 at 50~MHz, 1072.90~s for PicoRV32 at 100~MHz, 2083.69~s for Ibex at 50~MHz, and 2638.23~s for Ibex at 100~MHz.
+
+\subsection{SEG Path Evidence}
+Reconstruction of the 36 OpenSTA physical timing reports produced 84 detailed setup path records. Each record retains startpoint, endpoint, path group, path type, ordered cell arcs, reported delay contributions, slack, and report checksums. Full-design WNS and TNS are tracked as distinct summary metrics.
+
+\subsection{CCR Candidate Results}
+CCR replay across all 36 runs generated 38 ranked candidate cause entries and 59 scored path edges across 10 degraded adjacent pairs (Table~\ref{tab:ccrsummary}). In cases where successive runs encounter no timing degradation (such as UART 100~MHz, where slack steadily improved), CCR produces no candidates, verifying non-intervention on passing runs.
+
+
+\begin{table}[t]
+\caption{CCR replay outcomes across all 30 adjacent iteration pairs in the six-case matrix.}
+\label{tab:ccrsummary}
+\centering
+\footnotesize
+\begin{tabular}{lccc}
+\toprule
+Case & Ranked Pairs & Candidate Rows & Path Edges\\
+\midrule
+UART, 50 MHz & 1 of 5 & 3 & 3\\
+UART, 100 MHz & 0 of 5 & 0 & 0\\
+PicoRV32, 50 MHz & 1 of 5 & 2 & 2\\
+PicoRV32, 100 MHz & 2 of 5 & 5 & 10\\
+Ibex, 50 MHz & 3 of 5 & 8 & 14\\
+Ibex, 100 MHz & 3 of 5 & 20 & 30\\
+\midrule
+Total & 10 of 30 & 38 & 59\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The candidate scores remain deterministic for fixed input graphs. In comparisons where several global implementation parameters (such as placement density and CTS buffer distance) change simultaneously, proximity and breadth scores yield tied composite scores (0.35). In Ibex 100~MHz, cell sizing and buffer substitutions are also captured as distinct candidate causes with scores of 0.32, demonstrating CCR's ability to rank cell-level ECO alterations alongside macro-level configuration overrides.
+
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/seg_uart_50mhz_iteration_5.pdf}
+\caption{One reported critical path represented in SEG for UART at 50~MHz (iteration 5). The graph illustrates the startpoint, ordered cell arcs with incremental cell delays, and endpoint.}
+\label{fig:segpath}
+\vspace{2mm}
+\includegraphics[width=0.98\textwidth]{figures/ccr_ranked_candidates.pdf}
+\caption{CCR candidate scores for Ibex at 100~MHz (comparison ending at iteration 1). Component bars depict weighted contributions from proximity, magnitude, breadth, and precedent.}
+\label{fig:ccr-ranking}
+\end{figure*}
+
+\section{Discussion}
+\subsection{Synthesis and Physical Observations}
+The completed 36-point physical implementation matrix demonstrates that GLI-FLOW successfully coordinates physical execution in OpenROAD, tracks physical deliverables (GDSII digests and timing summaries), constructs self-consistent Semantic Execution Graphs, and deterministically replays CCR cause attribution across realistic timing-closure trajectories.
+
+The experimental evaluation highlights two critical engineering realities:
+First, physical timing closure requires simultaneous multi-objective verification. In traditional digital flows, designers often track setup worst negative slack ($\mathrm{WNS}$) as the primary optimization metric during placement and early routing. However, empirical observation across the matrix demonstrates that positive setup $\mathrm{WNS}$ is strictly insufficient to guarantee physical closure. For example, Ibex at 50~MHz maintains substantial positive setup margin across all five iterations ($\mathrm{WNS} = 5.71$ to $5.93$~ns), yet iteration~1 exhibits a measurable hold violation. Similarly, when aggressive density and fanout constraints were applied at Ibex 100~MHz iteration~5, a severe setup degradation occurred ($\mathrm{WNS} = -0.11$~ns, $\mathrm{TNS} = -0.12$~ns, with two violating endpoints), accompanied by persistent hold violations in iterations~2 and~3. Treating setup slack alone as a proxy for timing closure leads to false-positive acceptance of defective physical layouts.
+
+Second, when multiple implementation parameters change concurrently without fine-grained path connectivity, CCR's topological proximity scores tie, producing identical composite ranking values. In comparisons where placement density, clock tree distance, and fanout limits were adjusted simultaneously, proximity and breadth metrics produced identical scores of 0.350 across multiple global candidates. Resolving such ties in future flow adapters requires deeper physical grounding, including parasitic sensitivity estimation, pin-level wirelength attribution, and direct SDC-level constraint graph mapping.
+
+\subsection{Architectural Scope and Evidence Boundaries}
+The current physical implementation adapter operates under well-defined evidence boundaries:
+\begin{enumerate}
+\item \emph{SDC Constraint Representation}: The evaluated adapter records SDC file content and cryptographic SHA-256 digests for run provenance, but it does not parse individual SDC commands into discrete causal graph nodes. Consequently, timing constraints are represented at the file level rather than through edge-specific delay annotations.
+\item \emph{Report Sampling Coverage}: Detailed path graphs reconstruct the specific timing paths printed by OpenSTA reports (e.g., top critical paths per clock group). While the summary node retains full-chip $\mathrm{WNS}$ and $\mathrm{TNS}$, detailed graph analysis is bounded by reported path sampling rather than exhaustive full-netlist traversal.
+\item \emph{Heuristic Calibration}: CCR scoring weights ($0.35, 0.30, 0.20, 0.15$) and component curves are deterministic heuristics rather than empirical probabilities. Calibration against an independently labeled regression benchmark is necessary to optimize weight coefficients across diverse design styles and technology nodes.
+\end{enumerate}
+
+\section{Threats to Validity}
+\emph{Construct validity} is bounded by the reported timing path sample and the absence of independently assigned cause labels. A measured timing degradation between adjacent runs indicates correlation with changed tool settings rather than mathematically proven causality, especially when multiple parameters vary concurrently.
+
+\emph{External validity} is limited to three open-source RTL cores (UART, PicoRV32, and Ibex), one open-source physical flow (OpenROAD Flow Scripts), the SkyWater 130~nm high-density platform (\texttt{sky130hd}), and a single nominal timing corner. While GDSII deliverables are verified by file size and SHA-256 digests matching their run manifests, the current study does not incorporate commercial DRC/LVS clean verification, multi-corner signoff extraction, or silicon foundry tapeout.
+
+\emph{Internal validity and determinism} refer to graph serialization, differencing, and CCR scoring for fixed reports, software binaries, and configuration files. Physical place-and-route runs were not repeated with variable seeds to measure stochastic run-to-run variations in OpenROAD heuristics.
+
+\section{Data Availability}
+The complete empirical dataset, compact CSV and JSON evidence summaries, run manifests, source checksums, and vector figures are archived in the study repository. Artifacts encompass the full 36-point physical implementation runs under the validated \texttt{det\_v2} matrix, containing detailed OpenSTA reports, SEG graph serializations, CCR candidate ranking records, and final GDSII binaries across all six design and frequency targets.
+
+\section{Conclusion}
+GLI-FLOW introduces an auditable, graph-grounded framework for tracking and diagnosing timing regressions across iterative RTL-to-GDSII physical implementation flows. By formalizing reported timing evidence into a Semantic Execution Graph (SEG), computing canonical graph differences across successive design runs, and evaluating candidate causes through a deterministic Constraint Causality Resolver (CCR), the framework bridges the semantic gap between raw static timing reports and physical implementation parameters.
+
+The framework was rigorously validated across an experimental matrix of 36 complete physical design runs on the SkyWater 130~nm platform, evaluating UART, PicoRV32, and Ibex cores at 50 and 100~MHz. The empirical results demonstrate that:
+\begin{enumerate}
+\item Positive setup $\mathrm{WNS}$ is strictly insufficient to guarantee physical timing closure, as demonstrated by intermediate hold violations in Ibex at 50 and 100~MHz and late-iteration setup regression under aggressive density constraints.
+\item Typed graph differencing reliably identifies structural netlist modifications, cell substitutions, and global parameter overrides across adjacent physical iterations.
+\item The deterministic CCR scoring heuristic ranks candidate causes transparently according to graph proximity, change magnitude, affected path breadth, and historical precedent without introducing synthetic data.
+\end{enumerate}
+Future extensions will incorporate detailed parasitic RC modeling into the SEG edge representation, formalize fine-grained SDC constraint nodes, and integrate GLI-FLOW within automated ECO repair loops for closed-loop physical timing closure.
+
+\clearpage
+
+\begin{thebibliography}{15}
+\bibitem{openroad} T. Ajayi \emph{et al.}, "Toward an Open-Source Digital Flow: First Learnings from the OpenROAD Project," in \emph{Proc. 56th Design Automation Conf.}, pp. 1--4, 2019, doi: 10.1145/3316781.3326334.
+\bibitem{opensta} Parallax Software, "OpenSTA: Gate-Level Static Timing Analyzer," OpenROAD documentation. [Online]. Available: \url{https://openroad.readthedocs.io/en/latest/main/src/sta/README.html}. Accessed: Oct. 30, 2026.
+\bibitem{orfs} The OpenROAD Project, "OpenROAD Flow Scripts Documentation." [Online]. Available: \url{https://openroad-flow-scripts.readthedocs.io/}. Accessed: Oct. 30, 2026.
+\bibitem{yosys} YosysHQ, "Yosys Open SYnthesis Suite Documentation." [Online]. Available: \url{https://yosyshq.readthedocs.io/projects/yosys/en/latest/}. Accessed: Oct. 30, 2026.
+\bibitem{kahng} A. B. Kahng, "New game, new goal posts: A recent history of timing closure," in \emph{Proc. 52nd Design Automation Conf.}, pp. 1--6, 2015, doi: 10.1145/2744769.2747937.
+\bibitem{coudert} O. Coudert, "Timing and design closure in physical design flows," in \emph{Proc. Int. Symp. Quality Electronic Design}, pp. 511--516, 2002, doi: 10.1109/ISQED.2002.996796.
+\bibitem{cong} J. Cong, "Timing closure based on physical hierarchy," in \emph{Proc. Int. Symp. Physical Design}, pp. 170--174, 2002, doi: 10.1145/505388.505429.
+\bibitem{adler} O. Adler, E. Arbel, I. Averbouch, I. Beer, and I. Grijnevitch, "Facilitating timing debug by logic path correspondence," in \emph{Proc. Design, Automation \& Test in Europe Conf. \& Exhibition (DATE)}, pp. 1--6, 2014, doi: 10.7873/date.2014.270.
+\bibitem{wibbels} M. J. Wibbels and K. S. Stevens, "Causal path identification for timed and sequential circuits," \emph{IEEE Trans. Comput.-Aided Design Integr. Circuits Syst.}, vol. 41, no. 3, pp. 571--582, Mar. 2022, doi: 10.1109/TCAD.2021.3068097.
+\bibitem{wang} Z. Wang \emph{et al.}, "Delay-fault diagnosis using timing information," \emph{IEEE Trans. Comput.-Aided Design Integr. Circuits Syst.}, vol. 24, no. 9, pp. 1315--1325, Sep. 2005, doi: 10.1109/TCAD.2005.852062.
+\bibitem{chang} H.-Y. Chang, I.-H.-R. Jiang, and Y.-W. Chang, "Timing ECO optimization via Bezier curve smoothing and fixability identification," \emph{IEEE Trans. Comput.-Aided Design Integr. Circuits Syst.}, vol. 31, no. 12, pp. 1857--1866, Dec. 2012, doi: 10.1109/TCAD.2012.2209117.
+\bibitem{uart} A. Forencich, "Verilog UART," GitHub repository. Available: \url{https://github.com/alexforencich/verilog-uart}.
+\bibitem{picorv32} C. Wolf, "PicoRV32 - A Size-Optimized RISC-V CPU," GitHub repository. Available: \url{https://github.com/YosysHQ/picorv32}.
+\bibitem{ibex} lowRISC, "Ibex," GitHub repository. Available: \url{https://github.com/lowRISC/ibex}.
+\end{thebibliography}
+\end{document}

@@ -31,15 +31,42 @@ DEFAULT_WEIGHTS = {
     "precedent": 0.15,
 }
 
+_ACTIONABLE_EVENT_TYPES = {
+    DiffEventType.CONSTRAINT_ADDED,
+    DiffEventType.CONSTRAINT_REMOVED,
+    DiffEventType.CONSTRAINT_MODIFIED,
+    DiffEventType.PLACEMENT_CHANGED,
+    DiffEventType.FANOUT_CHANGED,
+    DiffEventType.CELL_TYPE_CHANGED,
+}
+_TIMING_OUTCOME_EVENT_TYPES = {
+    DiffEventType.TIMING_DEGRADED,
+    DiffEventType.TIMING_IMPROVED,
+}
+_ALLOWED_NODE_TYPES = {
+    DiffEventType.CONSTRAINT_ADDED: {NodeType.CONSTRAINT},
+    DiffEventType.CONSTRAINT_REMOVED: {NodeType.CONSTRAINT},
+    DiffEventType.CONSTRAINT_MODIFIED: {NodeType.CONSTRAINT},
+    DiffEventType.PLACEMENT_CHANGED: {
+        NodeType.CELL, NodeType.PIN, NodeType.MACRO, NodeType.CLOCK_TREE_NODE,
+    },
+    DiffEventType.FANOUT_CHANGED: {NodeType.CELL, NodeType.PIN, NodeType.NET},
+    DiffEventType.CELL_TYPE_CHANGED: {NodeType.CELL},
+}
+CCR_CANDIDATE_FILTER_POLICY = (
+    "Ranks typed constraint and design-object deltas only; excludes timing-path "
+    "outcomes, generic node edits, and node additions/removals from the sampled report graph."
+)
+
 
 @dataclass
 class CausalEdge:
     """
     A scored link: DiffEvent → timing degradation.
 
-    This is the atomic output of CCR. It says:
-    "This change (diff_event) caused this timing degradation (path_key)
-     with this confidence score, and here's the evidence."
+    This is the atomic output of CCR. It links one observed design change to
+    one degraded reported path with a heuristic score and recorded evidence.
+    The score is not a probability or proof of causation.
     """
     diff_event: DiffEvent
     path_key: str                   # Key of the degraded timing path
@@ -74,7 +101,21 @@ class CCRResult:
     # Summary
     total_degraded_paths: int = 0
     total_diff_events: int = 0
+    candidate_cause_count: int = 0
+    candidate_exclusion_counts: dict[str, int] = field(default_factory=dict)
     top_cause_description: str = ""
+    scoring_weights: dict[str, float] = field(default_factory=lambda: dict(DEFAULT_WEIGHTS))
+
+    @property
+    def analysis_status(self) -> str:
+        """Explain whether a candidate ranking exists for this run pair."""
+        if self.total_degraded_paths == 0:
+            return "no_degradation"
+        if self.candidate_cause_count == 0:
+            return "no_candidate_causes"
+        if not self.causal_edges:
+            return "no_ranked_causes"
+        return "ranked"
 
     def get_edges_for_path(self, path_key: str) -> list[CausalEdge]:
         """Get all causal edges explaining a specific path's degradation."""
@@ -85,7 +126,51 @@ class CCRResult:
 
     def get_top_causes(self, n: int = 5) -> list[CausalEdge]:
         """Get the top N causal edges across all paths."""
-        return sorted(self.causal_edges, key=lambda e: e.total_score, reverse=True)[:n]
+        return sorted(
+            self.causal_edges,
+            key=lambda e: (-e.total_score, e.diff_event.node_key, e.path_key),
+        )[:n]
+
+    def get_cause_rankings(self) -> list[dict[str, Any]]:
+        """Rank unique changed objects by their strongest supported path edge.
+
+        Per-path edges remain available in ``causal_edges``. The max-score
+        aggregation prevents an event from receiving extra rank weight merely
+        because several reported paths share it.
+        """
+        grouped: dict[tuple[str, str], list[CausalEdge]] = {}
+        for edge in self.causal_edges:
+            key = (edge.diff_event.event_type.value, edge.diff_event.node_key)
+            grouped.setdefault(key, []).append(edge)
+
+        ranked = []
+        for (event_type, node_key), edges in grouped.items():
+            best = min(edges, key=lambda edge: (-edge.total_score, edge.path_key))
+            ranked.append({
+                "event_type": event_type,
+                "node_key": node_key,
+                "fingerprint": best.diff_event.fingerprint,
+                "cause": best.diff_event.description,
+                "score": best.total_score,
+                "score_aggregation": "maximum per-path composite score",
+                "supporting_path_count": len({edge.path_key for edge in edges}),
+                "affected_paths": sorted({edge.path_key for edge in edges}),
+                "best_path_key": best.path_key,
+                "component_scores": {
+                    "proximity": best.proximity_score,
+                    "magnitude": best.magnitude_score,
+                    "breadth": best.breadth_score,
+                    "precedent": best.precedent_score,
+                },
+                "evidence": list(dict.fromkeys(
+                    item for edge in edges for item in edge.evidence
+                )),
+            })
+
+        ranked.sort(key=lambda item: (-item["score"], item["event_type"], item["node_key"]))
+        for rank, item in enumerate(ranked, 1):
+            item["rank"] = rank
+        return ranked
 
     def to_diagnosis_text(self) -> str:
         """
@@ -96,29 +181,40 @@ class CCRResult:
             f"=== CCR Diagnosis: {self.baseline_run_id} → {self.current_run_id} ===",
             f"Degraded paths: {self.total_degraded_paths}",
             f"Diff events analyzed: {self.total_diff_events}",
-            "",
+            f"Actionable change candidates: {self.candidate_cause_count}",
         ]
+        if self.candidate_exclusion_counts:
+            filtered = ", ".join(
+                f"{name}={count}"
+                for name, count in sorted(self.candidate_exclusion_counts.items())
+            )
+            lines.append(f"Excluded diff events: {filtered}")
+        lines.append(f"Candidate filter: {CCR_CANDIDATE_FILTER_POLICY}")
+        lines.append("")
 
-        if not self.causal_edges:
-            lines.append("No causal links found. Timing change may be due to")
-            lines.append("global effects (congestion, optimization noise).")
+        if self.analysis_status == "no_degradation":
+            lines.append("No timing degradation was detected; a cause ranking was not required.")
             return "\n".join(lines)
 
-        lines.append("--- Ranked Root Causes ---")
-        seen_events = set()
-        for edge in self.get_top_causes(10):
-            event_fp = edge.diff_event.fingerprint
-            if event_fp in seen_events:
-                continue
-            seen_events.add(event_fp)
+        if not self.causal_edges:
+            lines.append("Timing degradation was detected, but no candidate cause ranked above threshold.")
+            lines.append("CCR scores are heuristic evidence rankings, not proof of causation.")
+            return "\n".join(lines)
 
-            lines.append(f"\n#{edge.rank} [score={edge.total_score:.3f}]")
-            lines.append(f"  Change: {edge.diff_event.description}")
-            lines.append(f"  Scores: prox={edge.proximity_score:.2f} "
-                         f"mag={edge.magnitude_score:.2f} "
-                         f"breadth={edge.breadth_score:.2f} "
-                         f"prec={edge.precedent_score:.2f}")
-            for ev in edge.evidence:
+        lines.append("--- Ranked Candidate Changes ---")
+        lines.append("Scores rank heuristic evidence; they do not establish causation.")
+        for cause in self.get_cause_rankings()[:10]:
+            components = cause["component_scores"]
+            lines.append(f"\n#{cause['rank']} [score={cause['score']:.3f}]")
+            lines.append(f"  Change: {cause['cause']}")
+            lines.append(
+                "  Scores: prox={proximity:.2f} mag={magnitude:.2f} "
+                "breadth={breadth:.2f} prec={precedent:.2f}".format(**components)
+            )
+            lines.append(
+                f"  Supporting reported paths: {cause['supporting_path_count']}"
+            )
+            for ev in cause["evidence"]:
                 lines.append(f"  Evidence: {ev}")
 
         return "\n".join(lines)
@@ -140,12 +236,13 @@ def resolve(
       3. Score each (event, path) pair with 4-component formula
       4. Rank and emit CausalEdges
     """
-    w = weights or DEFAULT_WEIGHTS
+    w = {name: float((weights or DEFAULT_WEIGHTS)[name]) for name in DEFAULT_WEIGHTS}
     result = CCRResult(
         baseline_run_id=baseline.run_id,
         current_run_id=current.run_id,
         diff=diff,
         total_diff_events=len(diff.events),
+        scoring_weights=dict(w),
     )
 
     # Step 1: Get all degraded paths
@@ -156,12 +253,13 @@ def resolve(
         logger.info("CCR: No timing degradations found")
         return result
 
-    # Collect non-timing diff events (potential causes)
-    cause_candidates = [
-        e for e in diff.events
-        if e.event_type not in (DiffEventType.TIMING_DEGRADED,
-                                DiffEventType.TIMING_IMPROVED)
-    ]
+    # Keep typed configuration/object deltas only. A timing path is an
+    # observation, and node additions/removals can be report-sample membership
+    # changes rather than changes to the complete netlist.
+    cause_candidates, result.candidate_exclusion_counts = _select_cause_candidates(
+        diff.events
+    )
+    result.candidate_cause_count = len(cause_candidates)
 
     if not cause_candidates:
         logger.info("CCR: Degradations found but no candidate causes")
@@ -195,7 +293,12 @@ def resolve(
                 candidate.affected_path_keys.append(path_key)
 
     # Step 4: Rank
-    all_edges.sort(key=lambda e: e.total_score, reverse=True)
+    all_edges.sort(key=lambda e: (
+        -e.total_score,
+        e.diff_event.event_type.value,
+        e.diff_event.node_key,
+        e.path_key,
+    ))
     for rank, edge in enumerate(all_edges, 1):
         edge.rank = rank
 
@@ -210,6 +313,31 @@ def resolve(
     )
 
     return result
+
+
+def _select_cause_candidates(
+    events: list[DiffEvent],
+) -> tuple[list[DiffEvent], dict[str, int]]:
+    """Return only typed, actionable deltas with defensible object classes."""
+    candidates: list[DiffEvent] = []
+    excluded: dict[str, int] = {}
+
+    for event in events:
+        if event.node_type == NodeType.TIMING_PATH or event.event_type in _TIMING_OUTCOME_EVENT_TYPES:
+            reason = "timing_path_observation"
+        elif event.event_type in (DiffEventType.NODE_ADDED, DiffEventType.NODE_REMOVED):
+            reason = "sampled_graph_membership"
+        elif event.event_type not in _ACTIONABLE_EVENT_TYPES:
+            reason = "unsupported_change_type"
+        elif event.node_type not in _ALLOWED_NODE_TYPES[event.event_type]:
+            reason = "event_node_type_mismatch"
+        else:
+            candidates.append(event)
+            continue
+
+        excluded[reason] = excluded.get(reason, 0) + 1
+
+    return candidates, excluded
 
 
 def _score_candidate(

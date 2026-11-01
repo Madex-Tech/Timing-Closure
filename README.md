@@ -84,6 +84,10 @@ After successful physical iterations, GLI preserves the selected best iteration'
 `6_final.gds` under `gli_flow_runs/<top>/gdsii/` and records its path, size, and
 SHA-256 in the run summary. Existing archived GDS files are never overwritten.
 
+## Research manuscript
+
+The IEEE TCAD formatted GLI-FLOW research draft, its figures, and compact SEG/CCR evidence exports are in [paper/README.md](paper/README.md). The rendered review PDF is [gli_flow_tcad_draft.pdf](paper/gli_flow_tcad_draft.pdf). Completed case statistics are separated from hash checked point reports in incomplete cases, and the remaining matrix and evaluation limits are identified.
+
 ## Desktop validation scenarios
 
 The Windows app includes isolated passing and timing-stress sample projects under

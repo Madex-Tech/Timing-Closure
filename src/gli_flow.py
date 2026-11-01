@@ -84,13 +84,17 @@ class GLIFlowPipeline:
         project: str = "default",
         atlas_path: str | None = None,
         llm_call_fn=None,
+        auto_discover: bool = True,
     ):
         self.project = project
         self.atlas = FailureAtlas(
             project=project,
             store_path=atlas_path,
         )
-        self.optimizer = GroundedOptimizer(llm_call_fn=llm_call_fn)
+        self.optimizer = GroundedOptimizer(
+            llm_call_fn=llm_call_fn,
+            auto_discover=auto_discover,
+        )
 
         # Run history (SEG snapshots)
         self._baseline: SEGRun | None = None

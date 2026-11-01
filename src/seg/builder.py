@@ -251,6 +251,19 @@ def build_from_opensta_paths(
                 "startpoint": path.source,
                 "endpoint": path.destination,
                 "slack_ns": path.slack_ns,
+                "arrival_ns": path.data_path_delay_ns or None,
+                "effective_arrival_ns": (
+                    path.requirement_ns - path.slack_ns if path.requirement_ns else None
+                ),
+                "required_ns": path.requirement_ns or None,
+                "data_delay_ns": path.data_path_delay_ns,
+                # OpenSTA's table parser does not currently distinguish every
+                # cell arc from routed net delay; leave the split unavailable
+                # instead of presenting parser defaults as measured zeroes.
+                "logic_delay_ns": None,
+                "route_delay_ns": None,
+                "reported_cell_arc_count": path.logic_levels,
+                "path_group": path.path_group,
                 "status": path.status,
                 "path_type": path.path_type,
             },
@@ -280,7 +293,12 @@ def build_from_opensta_paths(
                 source_id=path_id.key,
                 target_id=cell_id.key,
                 edge_type=EdgeType.TRAVERSES,
-                properties={"order": cell_idx, "incr_delay_ns": cell.incr_ns},
+                properties={
+                    "order": cell_idx,
+                    "incr_delay_ns": cell.incr_ns,
+                    "cumulative_delay_ns": cell.path_ns,
+                    "edge_polarity": cell.edge,
+                },
             ))
 
     if not summary and paths:

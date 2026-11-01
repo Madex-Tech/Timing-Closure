@@ -11,6 +11,7 @@ from src.runners.orfs_runner import (
     make_orfs_design_nickname,
     parse_openroad_timing,
     parse_orfs_design_identity,
+    resolve_orfs_timeout_minutes,
     validate_sdc_text,
 )
 
@@ -163,6 +164,16 @@ slack (VIOLATED) -0.10
 def test_sdc_preflight_rejects_comment_only_clock_and_accepts_active_clock():
     assert validate_sdc_text("# create_clock -period 10 [get_ports clk]\n")
     assert validate_sdc_text("create_clock -period 10 [get_ports clk]\n") is None
+
+
+def test_orfs_timeout_uses_matrix_override_and_rejects_invalid_values(monkeypatch):
+    monkeypatch.setenv("GLI_ORFS_TIMEOUT_MINUTES", "90")
+    assert resolve_orfs_timeout_minutes() == 90
+    assert resolve_orfs_timeout_minutes(45) == 45
+
+    monkeypatch.setenv("GLI_ORFS_TIMEOUT_MINUTES", "0")
+    with pytest.raises(ValueError, match="between 1 and"):
+        resolve_orfs_timeout_minutes()
 
 
 def test_orfs_design_nickname_is_stable_safe_and_source_specific(tmp_path):

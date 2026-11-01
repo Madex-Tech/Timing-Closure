@@ -34,6 +34,28 @@ from src.runners.constraint_writer import ConstraintPatch, ConstraintWriter
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_ORFS_TIMEOUT_MINUTES = 30
+MAX_ORFS_TIMEOUT_MINUTES = 24 * 60
+
+
+def resolve_orfs_timeout_minutes(requested: int | None = None) -> int:
+    """Resolve and validate the per-run timeout, including the matrix override."""
+    raw_value: int | str = (
+        requested if requested is not None
+        else os.environ.get(
+            "GLI_ORFS_TIMEOUT_MINUTES", str(DEFAULT_ORFS_TIMEOUT_MINUTES)
+        )
+    )
+    try:
+        minutes = int(raw_value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("ORFS timeout must be a whole number of minutes") from exc
+    if not 1 <= minutes <= MAX_ORFS_TIMEOUT_MINUTES:
+        raise ValueError(
+            f"ORFS timeout must be between 1 and {MAX_ORFS_TIMEOUT_MINUTES} minutes"
+        )
+    return minutes
+
 
 # ── OpenROAD timing report parser ──────────────────────────────────
 
@@ -643,7 +665,7 @@ class ORFSRunner:
         changes: dict[str, str] | None = None,
         iteration: int = 0,
         clean: bool = False,
-        timeout_minutes: int = 30,
+        timeout_minutes: int | None = None,
     ) -> ORFSRunResult:
         """
         Run the full ORFS flow for a design.
@@ -653,8 +675,14 @@ class ORFSRunner:
             changes: GLI-FLOW parameter overrides to apply
             iteration: Closure loop iteration number
             clean: If True, clean previous results first
-            timeout_minutes: Max time for the run
+            timeout_minutes: Max time for the run; when omitted, uses
+                GLI_ORFS_TIMEOUT_MINUTES or the 30-minute default.
         """
+        try:
+            timeout_minutes = resolve_orfs_timeout_minutes(timeout_minutes)
+        except ValueError as exc:
+            return ORFSRunResult(success=False, error=str(exc))
+
         if not self.is_available():
             status = self.check_status()
             missing = [

@@ -210,7 +210,13 @@ class SEGRun:
         # Check timing path consistency
         for path_node in self.get_timing_paths():
             p = path_node.properties
-            arrival = p.get("arrival_ns")
+            # The data-arrival value printed by OpenSTA is not necessarily the
+            # effective arrival used by its slack equation (clock latency,
+            # uncertainty, and report rounding can separate the two). Prefer
+            # the explicitly reconstructed effective arrival when available.
+            arrival = p.get("effective_arrival_ns")
+            if arrival is None:
+                arrival = p.get("arrival_ns")
             required = p.get("required_ns")
             slack = p.get("slack_ns")
 

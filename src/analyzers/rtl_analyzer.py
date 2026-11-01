@@ -724,6 +724,14 @@ class RTLAnalyzer:
         """Run Yosys synthesis and extract statistics."""
         with tempfile.TemporaryDirectory(prefix="gli_yosys_") as tmpdir:
             tmpdir = Path(tmpdir)
+            from src.analyzers.sv2v_support import convert_wildcard_package_rtl
+
+            try:
+                rtl_paths, _conversion = convert_wildcard_package_rtl(
+                    rtl_paths, top_module, tmpdir / "sv2v"
+                )
+            except RuntimeError as exc:
+                return {"error": str(exc), "log": str(exc)}
             stat_file = tmpdir / "stat.txt"
             json_netlist = tmpdir / "netlist.json"
             verilog_netlist = tmpdir / "netlist.v"

@@ -199,6 +199,20 @@ def _resolve_inference_caller(no_ai, make_rtl_caller, make_optimizer_caller):
     return make_rtl_caller() or make_optimizer_caller()
 
 
+def _physical_iteration_strategy(
+    iteration,
+    previous_timing_met,
+    llm_available,
+    initial_plan_applied=False,
+):
+    """Choose the intervention for a physical iteration after the true baseline."""
+    if iteration == 1:
+        return "AI" if initial_plan_applied else "PnR"
+    if iteration % 2 == 1 and not previous_timing_met and llm_available:
+        return "AI"
+    return "PnR"
+
+
 def _caller_endpoint(caller, fallback):
     """Return the endpoint selected by make_smart_caller for display/metadata."""
     return getattr(caller, "endpoint", fallback) if caller else fallback
@@ -367,6 +381,8 @@ def run_rtl_mode(
     platform: str | None = None,
     pdk_root: Path | None = None,
     corner_libraries: dict[str, list[Path]] | None = None,
+    fixed_iterations: bool = False,
+    require_llm: bool = False,
 ):
     """
     Full RTL-aware timing closure pipeline.
@@ -398,6 +414,7 @@ def run_rtl_mode(
         fail(f"Cannot read RTL input {source}: {exc}")
         raise SystemExit(2)
     rtl_files = resolved_rtl_files
+    source_rtl_files = list(rtl_files)
     unsafe_source_names = sorted(
         {
             source_path.name
@@ -552,6 +569,25 @@ def run_rtl_mode(
         fail(f"Top module must be a simple Verilog identifier: {top_module!r}")
         raise SystemExit(2)
 
+    from src.analyzers.sv2v_support import convert_wildcard_package_rtl
+
+    try:
+        physical_rtl_files, rtl_conversion = convert_wildcard_package_rtl(
+            source_rtl_files,
+            top_module,
+            Path("gli_flow_runs") / top_module / "rtl_conversion",
+        )
+    except RuntimeError as exc:
+        fail(str(exc))
+        raise SystemExit(2)
+    if rtl_conversion:
+        ok(
+            f"SystemVerilog package imports converted with sv2v "
+            f"({len(physical_rtl_files)} Verilog modules)"
+        )
+    else:
+        physical_rtl_files = source_rtl_files
+
     kv("Top module", top_module, C.BOLD)
     kv("Clock", f"{clock_period_ns}ns ({1000/clock_period_ns:.0f}MHz)")
 
@@ -569,7 +605,7 @@ def run_rtl_mode(
 
     t0 = time.time()
     analysis = analyzer.analyze(
-        rtl_files=rtl_files,
+        rtl_files=physical_rtl_files,
         top_module=top_module,
         clock_period_ns=clock_period_ns,
         clock_port=clock_port,
@@ -692,6 +728,13 @@ def run_rtl_mode(
         clock_period_ns=clock_period_ns,
     )
     infer_time = time.time() - t0
+
+    if require_llm and plan.inference_source != "llm":
+        fail(
+            "A live LLM response was required, but inference used "
+            f"{plan.inference_source!r}; stopping before physical runs."
+        )
+        raise SystemExit(3)
 
     ok(f"Inference completed in {infer_time:.1f}s")
 
@@ -1152,6 +1195,7 @@ def run_rtl_mode(
     orfs_ready = orfs_status["ready"]
     gds_staging = None
     staged_best_gds: Path | None = None
+    physical_baseline_evidence = {}
 
     if not orfs_ready:
         missing = [k for k, v in orfs_status.items() if not v and k != "ready"]
@@ -1162,7 +1206,7 @@ def run_rtl_mode(
         ok(f"OpenROAD: ready")
 
         # Keep GLI inputs and outputs out of ORFS example and user design names.
-        target_design = make_orfs_design_nickname(orfs.platform, top_module, rtl_files)
+        target_design = make_orfs_design_nickname(orfs.platform, top_module, physical_rtl_files)
         src_dir = orfs.orfs_dir / "flow" / "designs" / "src" / target_design
         src_dir.mkdir(parents=True, exist_ok=True)
 
@@ -1172,7 +1216,7 @@ def run_rtl_mode(
         )
         preprocessed_srcs = {}
         all_mod_ports = {}
-        for f in rtl_files:
+        for f in physical_rtl_files:
             text = f.read_text(errors="replace")
             text = re.sub(r'/\*\s*verilator\s+lint_\w+\s+\w+\s*\*/', '', text)
             text = re.sub(r'`timescale\s+\S+\s*/\s*\S+', '', text)
@@ -1182,7 +1226,7 @@ def run_rtl_mode(
             processed, port_info = preprocess_for_yosys(text)
             preprocessed_srcs[f.name] = processed
             all_mod_ports.update(port_info)
-        for f in rtl_files:
+        for f in physical_rtl_files:
             final = rewrite_instantiations(preprocessed_srcs[f.name], all_mod_ports)
             (src_dir / f.name).write_text(final + "\n")
 
@@ -1226,8 +1270,13 @@ def run_rtl_mode(
         design_config = f"designs/{orfs.platform}/{target_design}/config.mk"
         ok(f"Created isolated ORFS design: {design_config}")
 
-        # Build initial config from AI plan constraint changes
-        initial_config = {}
+        # Keep the true baseline settings separate from the LLM treatment.
+        estimated_cells = analysis.resources.num_cells if analysis.resources else 0
+        baseline_config = {
+            "PLACE_DENSITY": "0.70",
+            "CORE_UTILIZATION": "5" if 0 < estimated_cells <= 100 else "40",
+        }
+        initial_config = dict(baseline_config)
         for cc in plan.constraint_changes:
             if cc.category == "pnr":
                 if source_sdc_text is not None and cc.parameter.upper() in {
@@ -1236,14 +1285,6 @@ def run_rtl_mode(
                     warn("Ignoring AI clock-period override; supplied SDC clocks are authoritative.")
                     continue
                 initial_config[cc.parameter] = cc.proposed_value
-
-        # Ensure we have at least baseline PnR params
-        initial_config.setdefault("PLACE_DENSITY", "0.70")
-        estimated_cells = analysis.resources.num_cells if analysis.resources else 0
-        initial_config.setdefault(
-            "CORE_UTILIZATION",
-            "5" if 0 < estimated_cells <= 100 else "40",
-        )
 
         # Clean stale ORFS build artifacts so fresh preprocessed RTL is used
         orfs_results = orfs.orfs_dir / "flow" / "results" / orfs.platform / target_design
@@ -1722,6 +1763,7 @@ def run_rtl_mode(
             report = '\n'.join(report_lines)
             return validated, report
 
+        initial_ai_plan_applied = False
         if no_ai:
             info("--no-ai: Skipping AI changes (baseline run)")
             # Save baseline: original preprocessed RTL, original config/SDC
@@ -1785,6 +1827,7 @@ def run_rtl_mode(
             )
             config_changed = modified_config != original_config_mk
             sdc_changed = modified_sdc != original_sdc
+            initial_ai_plan_applied = bool(applied_rtl_files or config_changed or sdc_changed)
             if applied_rtl_files:
                 ok(f"AI RTL changes applied to: {', '.join(applied_rtl_files)}")
             elif plan.rtl_changes:
@@ -2110,23 +2153,54 @@ def run_rtl_mode(
         )
         real_trajectory = []
         best_real_wns = -999.0
-        best_real_config = dict(initial_config)
+        best_real_config = dict(baseline_config)
         best_real_iter = 0
         best_real_clock_period_ns = requested_clock_period_ns
         real_closed = False
-        current_config = dict(initial_config)
+        current_config = dict(baseline_config)
+        pnr_tuning_count = 0
 
-        # Iteration 0: Baseline PnR with current RTL
+        # Save the LLM treatment in memory, then restore the untouched source,
+        # config, and SDC for iteration 0. The treatment is restored only after
+        # the baseline PnR and its snapshot have completed.
+        treatment_rtl = dict(current_rtl) if "current_rtl" in dir() else dict(original_rtl)
+        treatment_config_mk = config_mk_path.read_text(encoding="utf-8")
+        treatment_sdc = sdc_file_path.read_text(encoding="utf-8")
+        for filename, text in original_rtl.items():
+            (src_dir / filename).write_text(text + "\n", encoding="utf-8")
+        config_mk_path.write_text(original_config_mk, encoding="utf-8")
+        sdc_file_path.write_text(original_sdc, encoding="utf-8")
+        baseline_source_hashes = {
+            filename: hashlib.sha256((text + "\n").encode("utf-8")).hexdigest()
+            for filename, text in original_rtl.items()
+        }
+        baseline_config_hash = hashlib.sha256(config_mk_path.read_bytes()).hexdigest()
+        baseline_sdc_hash = hashlib.sha256(sdc_file_path.read_bytes()).hexdigest()
+
+        # Iteration 0: pristine PnR baseline before applying any LLM proposal
         print(f"\n  {C.BOLD}Iteration 0: Baseline PnR{C.RESET}")
         info("OpenROAD: Synth → Floorplan → Place → CTS → Route → Timing")
 
         baseline_result = orfs.run_design(
             design_config=design_config,
-            changes=initial_config,
+            changes=baseline_config,
             iteration=0,
             clean=True,
         )
         latest_physical_timing_report = baseline_result.timing_report_text or ""
+        baseline_source_matches = all(
+            (src_dir / filename).is_file()
+            and hashlib.sha256((src_dir / filename).read_bytes()).hexdigest() == digest
+            for filename, digest in baseline_source_hashes.items()
+        )
+        physical_baseline_evidence = {
+            "rtl_matches_unmodified_preprocessed_inputs": baseline_source_matches,
+            "preprocessed_rtl_sha256": baseline_source_hashes,
+            "config_sha256": baseline_config_hash,
+            "sdc_sha256": baseline_sdc_hash,
+            "llm_plan_applied": False,
+            "baseline_config": dict(baseline_config),
+        }
 
         if baseline_result.success:
             real_trajectory.append({
@@ -2160,15 +2234,15 @@ def run_rtl_mode(
             prev_wns = baseline_result.wns_ns
             prev_timing_met = baseline_result.timing_met
             ok(f"Baseline: WNS={baseline_result.wns_ns:+.3f}ns TNS={baseline_result.tns_ns:+.3f}ns ({baseline_result.runtime_seconds:.0f}s)")
-            baseline_evidence = save_iteration_snapshot(
+            baseline_timing_evidence = save_iteration_snapshot(
                 0,
                 {"mode": "baseline"},
                 wns=baseline_result.wns_ns,
                 tns=baseline_result.tns_ns,
                 timing_report_path=baseline_result.timing_report_path,
             )
-            if baseline_evidence:
-                real_trajectory[-1]["timing_report"] = baseline_evidence
+            if baseline_timing_evidence:
+                real_trajectory[-1]["timing_report"] = baseline_timing_evidence
 
             if baseline_result.timing_met:
                 real_closed = True
@@ -2195,6 +2269,14 @@ def run_rtl_mode(
                 print(f"\n{C.DIM}--- Log (last 1000 chars) ---{C.RESET}")
                 print(baseline_result.log[-1000:])
 
+        # Restore the saved LLM plan for optimization iteration 1 onward.
+        for filename, text in treatment_rtl.items():
+            (src_dir / filename).write_text(text + "\n", encoding="utf-8")
+        config_mk_path.write_text(treatment_config_mk, encoding="utf-8")
+        sdc_file_path.write_text(treatment_sdc, encoding="utf-8")
+        current_rtl = treatment_rtl
+        current_config = dict(initial_config)
+
         if baseline_result.success:
             stage_best_gds(0)
 
@@ -2209,10 +2291,15 @@ def run_rtl_mode(
 
         if baseline_result.success:
             for iteration in range(1, max_iterations + 1):
-                section_char = "PnR" if no_ai or iteration % 2 == 0 else "AI"
+                section_char = _physical_iteration_strategy(
+                    iteration,
+                    prev_timing_met,
+                    bool(inference_caller),
+                    initial_ai_plan_applied,
+                )
                 pnr_changes_for_iteration: dict[str, str] = {}
 
-                if iteration % 2 == 1 and not prev_timing_met and inference_caller:
+                if section_char == "AI" and iteration > 1:
                     # ── ODD iterations: AI-targeted RTL fix ──────────
                     print(f"\n  {C.BOLD}Iteration {iteration}: AI Critical Path Fix{C.RESET}")
 
@@ -2232,7 +2319,7 @@ def run_rtl_mode(
                     changed_files = [f for f in new_rtl if new_rtl[f] != loop_rtl.get(f, '')]
                     if not changed_files:
                         warn(f"  AI made no changes — trying PnR knob tuning instead")
-                        # Fall through to PnR knob iteration
+                        section_char = "PnR"
                     else:
                         # ── CHECKER AGENT: Validate before accepting ──
                         print(f"  {C.BOLD}Checker Agent: validating {len(changed_files)} file(s)...{C.RESET}")
@@ -2265,9 +2352,10 @@ def run_rtl_mode(
                             info(f"  Accepted: {', '.join(actually_changed)}")
                         else:
                             warn(f"  Checker rejected all changes — keeping original")
+                            section_char = "PnR"
 
-                else:
-                    # ── EVEN iterations: PnR knob tuning ──────────────
+                if section_char == "PnR":
+                    # ── PnR knob tuning ───────────────────────────────
                     progressive_knobs = [
                         {"PLACE_DENSITY": "0.75", "MAX_FANOUT": "16"},
                         {"PLACE_DENSITY": "0.80", "CTS_BUF_DISTANCE": "70"},
@@ -2275,7 +2363,8 @@ def run_rtl_mode(
                         {"SETUP_SLACK_MARGIN": "0.10", "PLACE_DENSITY": "0.88"},
                         {"PLACE_DENSITY": "0.90", "SETUP_SLACK_MARGIN": "0.15"},
                     ]
-                    knob_idx = (iteration // 2) % len(progressive_knobs)
+                    knob_idx = pnr_tuning_count % len(progressive_knobs)
+                    pnr_tuning_count += 1
                     knob_changes = dict(progressive_knobs[knob_idx])
                     ccr_changes = dict(physical_feedback_tracker.pending_changes)
                     if ccr_changes:
@@ -2316,6 +2405,9 @@ def run_rtl_mode(
                         "changes": {
                             "type": section_char,
                             "pnr_overrides": pnr_changes_for_iteration,
+                            "initial_llm_plan_applied": bool(
+                                iteration == 1 and initial_ai_plan_applied
+                            ),
                         },
                         "config": dict(current_config),
                         "runtime_s": iter_result.runtime_seconds,
@@ -2428,7 +2520,7 @@ def run_rtl_mode(
                     if best_real_iter == iteration:
                         stage_best_gds(iteration)
 
-                    if stagnant >= 4:
+                    if stagnant >= 4 and not fixed_iterations:
                         print(f"\n  {C.YELLOW}⚠ No improvement for {stagnant} iterations — stopping{C.RESET}")
                         break
                 else:
@@ -2553,10 +2645,14 @@ def run_rtl_mode(
         "execution_mode": rtl_execution_mode,
         "physical_pnr_attempted": bool(orfs_ready),
         "physical_pnr_completed": rtl_physical_complete,
+        "physical_baseline": physical_baseline_evidence,
         "timing_closed_physical": rtl_physical_closed,
         "gds_output": gds_output,
         "signoff_status": "not_verified",
         "ai_enabled": bool(not no_ai and inference_caller),
+        "llm_provider": endpoint_name if inference_caller else "",
+        "llm_provider_requested": os.environ.get("GLI_LLM_PROVIDER", "auto").strip().lower(),
+        "requested_gemini_model": os.environ.get("GLI_GEMINI_MODEL", "").strip(),
         "physical_platform": orfs.platform if orfs_ready else None,
         "orfs_design_nickname": target_design if orfs_ready else None,
         "physical_toolchain": {
@@ -2581,6 +2677,7 @@ def run_rtl_mode(
         "design": top_module,
         "rtl_files": [str(f) for f in rtl_files],
         "rtl_inputs": rtl_input_manifest,
+        "rtl_conversion": rtl_conversion,
         "clock_period_ns_source": "cli_analysis_hint" if source_sdc_text is not None else "generated_from_cli",
         "physical_constraint_source": "input_sdc" if source_sdc_text is not None else "generated_sdc",
         "input_sdc": ({
@@ -2593,6 +2690,7 @@ def run_rtl_mode(
         "clock_period_ns": best_real_clock_period_ns if orfs_ready and real_trajectory else clock_period_ns,
         "requested_clock_period_ns": requested_clock_period_ns if "requested_clock_period_ns" in dir() else clock_period_ns,
         "max_iterations_requested": max_iterations,
+        "fixed_iterations_requested": bool(fixed_iterations),
         "analysis_wns_ns": analysis.critical_paths.wns_ns if analysis.critical_paths else None,
         "analysis": analysis.to_dict(),
         "optimization_plan": plan.to_dict(),
@@ -3208,6 +3306,8 @@ def run_report_mode(report_path: Path, no_ai: bool = False):
             f"{_caller_endpoint(opt_caller or rtl_caller, AICREDITS_OPTIMIZER).model}"
             if (opt_caller or rtl_caller) else ""
         ),
+        "llm_provider_requested": os.environ.get("GLI_LLM_PROVIDER", "auto").strip().lower(),
+        "requested_gemini_model": os.environ.get("GLI_GEMINI_MODEL", "").strip(),
         "constraint_files": {
             "orfs_config": str(orfs_config_path),
             "vivado_tcl": str(vivado_tcl_path),
@@ -3398,6 +3498,9 @@ def main():
   --pdk-root PATH    Override the configured WSL PDK root directory
   --corner NAME=LIB  Add a Liberty timing corner; repeat for each corner/library
   --max-iter N       Max PnR iterations (default: 10)
+  --fixed-iterations Run all requested iterations, even after stagnation
+  --require-llm      Stop before PnR unless a live LLM response was received
+  --work-root PATH   Store generated files in an isolated workspace
   --save-only        Apply AI changes & save files, skip PnR loop
 
 {C.BOLD}Examples:{C.RESET}
@@ -3434,6 +3537,9 @@ def main():
     max_iter = 10
     save_only = False
     no_ai = False
+    fixed_iterations = False
+    require_llm = False
+    work_root = None
 
     args = sys.argv[1:]
     i = 0
@@ -3472,6 +3578,15 @@ def main():
         elif args[i] == "--max-iter" and i + 1 < len(args):
             max_iter = int(args[i + 1])
             i += 2
+        elif args[i] == "--fixed-iterations":
+            fixed_iterations = True
+            i += 1
+        elif args[i] == "--require-llm":
+            require_llm = True
+            i += 1
+        elif args[i] == "--work-root" and i + 1 < len(args):
+            work_root = Path(args[i + 1]).expanduser().resolve()
+            i += 2
         elif args[i] == "--save-only":
             save_only = True
             i += 1
@@ -3489,6 +3604,10 @@ def main():
         print("Error: no input file or directory specified")
         sys.exit(1)
 
+    if require_llm and no_ai:
+        print("Error: --no-ai and --require-llm cannot be used together")
+        sys.exit(2)
+
     if not input_path.exists():
         print(f"Error: {input_path} not found")
         sys.exit(1)
@@ -3503,8 +3622,11 @@ def main():
             sys.exit(1)
         rtl_files = [path.resolve() for path in rtl_files]
 
-        # Change to project directory for relative paths
-        os.chdir(os.path.dirname(os.path.abspath(__file__)))
+        # Keep ordinary runs in the project root. Isolated work roots let
+        # experiment drivers preserve each run without overwriting artifacts.
+        execution_root = work_root or Path(__file__).resolve().parent
+        execution_root.mkdir(parents=True, exist_ok=True)
+        os.chdir(execution_root)
 
         run_rtl_mode(
             rtl_files=rtl_files,
@@ -3518,6 +3640,8 @@ def main():
             platform=platform_override,
             pdk_root=pdk_root_override,
             corner_libraries=corner_libraries or None,
+            fixed_iterations=fixed_iterations,
+            require_llm=require_llm,
         )
     elif input_type in ("report", "report_dir"):
         if (
@@ -3535,7 +3659,9 @@ def main():
                 sys.exit(1)
             input_path = rpt_files[0]
 
-        os.chdir(os.path.dirname(os.path.abspath(__file__)))
+        execution_root = work_root or Path(__file__).resolve().parent
+        execution_root.mkdir(parents=True, exist_ok=True)
+        os.chdir(execution_root)
         run_report_mode(input_path, no_ai=no_ai)
     else:
         print(f"Error: cannot determine input type for {input_path}")

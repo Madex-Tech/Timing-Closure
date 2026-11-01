@@ -10,11 +10,12 @@ Diff events are the input to CCR's causal scoring.
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
-from src.seg.graph import NodeType, SEGNode, SEGRun
+from src.seg.graph import EdgeType, NodeType, SEGNode, SEGRun
 
 
 class DiffEventType(Enum):
@@ -130,6 +131,10 @@ def compute_diff(baseline: SEGRun, current: SEGRun) -> SEGDiff:
     # --- Nodes added ---
     for key in sorted(current_keys - baseline_keys):
         node = current.nodes[key]
+        if node.node_type == NodeType.TIMING_PATH:
+            # Path records are a report sample, not proof that a design object
+            # was added to the implemented netlist.
+            continue
         event_type = (DiffEventType.CONSTRAINT_ADDED
                       if node.node_type == NodeType.CONSTRAINT
                       else DiffEventType.NODE_ADDED)
@@ -147,6 +152,8 @@ def compute_diff(baseline: SEGRun, current: SEGRun) -> SEGDiff:
     # --- Nodes removed ---
     for key in sorted(baseline_keys - current_keys):
         node = baseline.nodes[key]
+        if node.node_type == NodeType.TIMING_PATH:
+            continue
         event_type = (DiffEventType.CONSTRAINT_REMOVED
                       if node.node_type == NodeType.CONSTRAINT
                       else DiffEventType.NODE_REMOVED)
@@ -166,6 +173,10 @@ def compute_diff(baseline: SEGRun, current: SEGRun) -> SEGDiff:
         b_node = baseline.nodes[key]
         c_node = current.nodes[key]
 
+        if b_node.node_type == NodeType.TIMING_PATH or c_node.node_type == NodeType.TIMING_PATH:
+            # Timing is represented by typed degradation/improvement events
+            # below; generic property changes here would rank the symptom.
+            continue
         if b_node.properties == c_node.properties:
             continue
 
@@ -175,49 +186,133 @@ def compute_diff(baseline: SEGRun, current: SEGRun) -> SEGDiff:
             diff.nodes_modified += 1
 
     # --- Timing path degradation/improvement ---
-    b_paths = {n.properties.get("startpoint", "") + "→" + n.properties.get("endpoint", ""): n
-               for n in baseline.get_timing_paths()}
-    c_paths = {n.properties.get("startpoint", "") + "→" + n.properties.get("endpoint", ""): n
-               for n in current.get_timing_paths()}
+    for b_path, c_path in _match_timing_paths(baseline, current):
+        b_slack = b_path.properties.get("slack_ns", 0)
+        c_slack = c_path.properties.get("slack_ns", 0)
+        delta = c_slack - b_slack  # Positive = improved
 
-    for path_key in sorted(set(b_paths.keys()) | set(c_paths.keys())):
-        b_path = b_paths.get(path_key)
-        c_path = c_paths.get(path_key)
+        if abs(delta) <= 0.001:  # 1 ps noise tolerance
+            continue
 
-        if b_path and c_path:
-            b_slack = b_path.properties.get("slack_ns", 0)
-            c_slack = c_path.properties.get("slack_ns", 0)
-            delta = c_slack - b_slack  # Positive = improved
-
-            if abs(delta) > 0.001:  # 1ps threshold
-                if delta < 0:
-                    diff.events.append(DiffEvent(
-                        event_type=DiffEventType.TIMING_DEGRADED,
-                        node_key=c_path.key,
-                        node_type=NodeType.TIMING_PATH,
-                        description=(f"Path {path_key}: slack degraded "
-                                     f"{b_slack:.3f}ns → {c_slack:.3f}ns "
-                                     f"(Δ={delta:.3f}ns)"),
-                        properties_before={"slack_ns": b_slack},
-                        properties_after={"slack_ns": c_slack},
-                        magnitude=abs(delta),
-                    ))
-                    diff.paths_degraded += 1
-                else:
-                    diff.events.append(DiffEvent(
-                        event_type=DiffEventType.TIMING_IMPROVED,
-                        node_key=c_path.key,
-                        node_type=NodeType.TIMING_PATH,
-                        description=(f"Path {path_key}: slack improved "
-                                     f"{b_slack:.3f}ns → {c_slack:.3f}ns "
-                                     f"(Δ=+{delta:.3f}ns)"),
-                        properties_before={"slack_ns": b_slack},
-                        properties_after={"slack_ns": c_slack},
-                        magnitude=abs(delta),
-                    ))
-                    diff.paths_improved += 1
+        path_label = (
+            f"{c_path.properties.get('startpoint', '')}→"
+            f"{c_path.properties.get('endpoint', '')}"
+        )
+        if delta < 0:
+            diff.events.append(DiffEvent(
+                event_type=DiffEventType.TIMING_DEGRADED,
+                node_key=c_path.key,
+                node_type=NodeType.TIMING_PATH,
+                description=(f"Path {path_label}: slack degraded "
+                             f"{b_slack:.3f}ns → {c_slack:.3f}ns "
+                             f"(Δ={delta:.3f}ns)"),
+                properties_before={"slack_ns": b_slack},
+                properties_after={"slack_ns": c_slack},
+                magnitude=abs(delta),
+            ))
+            diff.paths_degraded += 1
+        else:
+            diff.events.append(DiffEvent(
+                event_type=DiffEventType.TIMING_IMPROVED,
+                node_key=c_path.key,
+                node_type=NodeType.TIMING_PATH,
+                description=(f"Path {path_label}: slack improved "
+                             f"{b_slack:.3f}ns → {c_slack:.3f}ns "
+                             f"(Δ=+{delta:.3f}ns)"),
+                properties_before={"slack_ns": b_slack},
+                properties_after={"slack_ns": c_slack},
+                magnitude=abs(delta),
+            ))
+            diff.paths_improved += 1
 
     return diff
+
+
+def _match_timing_paths(baseline: SEGRun, current: SEGRun) -> list[tuple[SEGNode, SEGNode]]:
+    """Match reported paths by endpoints/group/type and ordered path structure.
+
+    The report index is intentionally excluded: tools can reorder path blocks
+    when slack changes. For a unique endpoint/group/type tuple, the paths are
+    paired directly so topology changes remain comparable. Duplicate tuples
+    are disambiguated by their ordered traversed objects. Ambiguous, unmatched
+    duplicate samples are left unmatched rather than guessed.
+    """
+    baseline_groups: dict[tuple[str, str, str, str], list[SEGNode]] = defaultdict(list)
+    current_groups: dict[tuple[str, str, str, str], list[SEGNode]] = defaultdict(list)
+    for node in baseline.get_timing_paths():
+        baseline_groups[_path_group_key(node)].append(node)
+    for node in current.get_timing_paths():
+        current_groups[_path_group_key(node)].append(node)
+
+    matched: list[tuple[SEGNode, SEGNode]] = []
+    for group_key in sorted(set(baseline_groups) & set(current_groups)):
+        before = baseline_groups[group_key]
+        after = current_groups[group_key]
+        if len(before) == 1 and len(after) == 1:
+            matched.append((before[0], after[0]))
+            continue
+
+        before_by_path: dict[tuple[tuple[str, str], ...], list[SEGNode]] = defaultdict(list)
+        after_by_path: dict[tuple[tuple[str, str], ...], list[SEGNode]] = defaultdict(list)
+        for node in before:
+            before_by_path[_traversal_signature(baseline, node)].append(node)
+        for node in after:
+            after_by_path[_traversal_signature(current, node)].append(node)
+
+        unmatched_before: list[SEGNode] = []
+        unmatched_after: list[SEGNode] = []
+        for signature in sorted(set(before_by_path) | set(after_by_path)):
+            left = sorted(before_by_path.get(signature, []), key=_path_order)
+            right = sorted(after_by_path.get(signature, []), key=_path_order)
+            if not signature and (len(left) > 1 or len(right) > 1):
+                unmatched_before.extend(left)
+                unmatched_after.extend(right)
+                continue
+            count = min(len(left), len(right))
+            matched.extend(zip(left[:count], right[:count]))
+            unmatched_before.extend(left[count:])
+            unmatched_after.extend(right[count:])
+
+        # One remaining path on either side is unambiguous even if its
+        # traversal changed. Multiple unmatched paths are not guessed.
+        if len(unmatched_before) == 1 and len(unmatched_after) == 1:
+            matched.append((unmatched_before[0], unmatched_after[0]))
+
+    return sorted(
+        matched,
+        key=lambda pair: (_path_group_key(pair[0]), pair[0].key, pair[1].key),
+    )
+
+
+def _path_group_key(node: SEGNode) -> tuple[str, str, str, str]:
+    properties = node.properties
+    return (
+        str(properties.get("startpoint") or ""),
+        str(properties.get("endpoint") or ""),
+        str(properties.get("path_group") or "default"),
+        str(properties.get("path_type") or "max").lower(),
+    )
+
+
+def _traversal_signature(
+    run: SEGRun, node: SEGNode,
+) -> tuple[tuple[str, str], ...]:
+    edges = sorted(
+        run.get_edges_from(node.key, EdgeType.TRAVERSES),
+        key=lambda edge: (int(edge.properties.get("order", 0)), edge.target_id),
+    )
+    return tuple(
+        (edge.target_id, str(edge.properties.get("edge_polarity") or ""))
+        for edge in edges
+    )
+
+
+def _path_order(node: SEGNode) -> tuple[float, str]:
+    try:
+        slack = float(node.properties.get("slack_ns"))
+    except (TypeError, ValueError, OverflowError):
+        slack = float("inf")
+    return slack, node.key
 
 
 def _detect_property_changes(baseline: SEGNode, current: SEGNode) -> list[DiffEvent]:

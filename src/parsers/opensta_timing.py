@@ -26,17 +26,29 @@ def parse_opensta_report(text: str) -> dict:
     """
     result: dict = {"type": "timing_paths", "paths": []}
 
-    seen_paths: set[tuple[str, str, str, float]] = set()
+    seen_paths: set[tuple] = set()
     for block in re.split(r"(?=^Startpoint:\s*)", text, flags=re.MULTILINE):
         if not re.search(r"(?m)^Startpoint:\s*\S+", block):
             continue
         path_detail = _parse_single_opensta_path(block)
         if path_detail is not None:
+            # Endpoints and slack alone do not identify a path: parallel
+            # structural paths can share both. Deduplicate only repeated
+            # records with the same group, type, ordered cell arcs, and nets.
             key = (
                 path_detail.source,
                 path_detail.destination,
+                path_detail.path_group,
                 path_detail.path_type,
-                path_detail.slack_ns,
+                round(path_detail.slack_ns, 9),
+                tuple(
+                    (cell.instance, cell.cell_type, cell.edge, round(cell.incr_ns, 9))
+                    for cell in path_detail.cells
+                ),
+                tuple(
+                    (net.name, net.fanout, round(net.delay_ns, 9))
+                    for net in path_detail.nets
+                ),
             )
             if key in seen_paths:
                 continue
@@ -228,6 +240,29 @@ def _parse_opensta_elements(block: str, path: TimingPathDetail) -> None:
                     cumulative_ns=0.0,
                 )
             )
+
+    # OpenSTA prints separate input-pin and output-pin rows for a traversed
+    # standard cell. They share the instance name; only the output row usually
+    # carries the cell arc delay. Collapse adjacent rows into one physical cell
+    # so SEG paths and logic-level counts reflect cells, not timing-table rows.
+    collapsed_cells: list[CellOnPath] = []
+    for cell in path.cells:
+        if (
+            collapsed_cells
+            and collapsed_cells[-1].instance == cell.instance
+            and collapsed_cells[-1].cell_type == cell.cell_type
+        ):
+            previous = collapsed_cells[-1]
+            previous.incr_ns += cell.incr_ns
+            previous.path_ns = cell.path_ns
+            previous.edge = cell.edge
+        else:
+            collapsed_cells.append(cell)
+    path.cells = collapsed_cells
+    path.logic_levels = len(collapsed_cells)
+    path.cell_type_counts = {}
+    for cell in collapsed_cells:
+        path.cell_type_counts[cell.cell_type] = path.cell_type_counts.get(cell.cell_type, 0) + 1
 
 
 def load_and_parse_opensta(filepath: str | Path) -> dict:

@@ -1,0 +1,66 @@
+{
+  "all_runs_physical_pnr_complete": true,
+  "all_runs_signoff_verified": false,
+  "all_validated_runs_physical_pnr_complete": true,
+  "ccr_path_edges": 59,
+  "ccr_ranked_causes": 38,
+  "expected_matrix_cases": [
+    [
+      "ibex",
+      50
+    ],
+    [
+      "ibex",
+      100
+    ],
+    [
+      "picorv32",
+      50
+    ],
+    [
+      "picorv32",
+      100
+    ],
+    [
+      "uart",
+      50
+    ],
+    [
+      "uart",
+      100
+    ]
+  ],
+  "incomplete_physical_points": 0,
+  "missing_cases": [],
+  "pending_runs": [],
+  "run_tag": "det_v2",
+  "seg_path_records": 84,
+  "trajectory_points": 36,
+  "validated_cases": [
+    [
+      "ibex",
+      100
+    ],
+    [
+      "ibex",
+      50
+    ],
+    [
+      "picorv32",
+      100
+    ],
+    [
+      "picorv32",
+      50
+    ],
+    [
+      "uart",
+      100
+    ],
+    [
+      "uart",
+      50
+    ]
+  ],
+  "validated_run_count": 6
+}

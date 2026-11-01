@@ -46,3 +46,9 @@ Start_GLI_Timing_Closure.bat
 *.gds
 *.def
 *.lef.gz
+
+tmp/
+*.bak
+*.aux
+*.fls
+*.fdb_latexmk

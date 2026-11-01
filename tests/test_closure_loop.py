@@ -7,10 +7,48 @@ iterate until timing closes (WNS >= 0).
 
 import sys
 import os
+import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from tests.test_gli_flow import build_synthetic_seg
 from src.runners.closure_loop import ClosureLoop
+
+
+def test_simulation_mode_does_not_discover_live_llm(monkeypatch, tmp_path):
+    import src.optimization.optimizer as optimizer_module
+    import src.optimization.rtl_feedback as rtl_feedback_module
+
+    def unexpected_discovery():
+        pytest.fail("Offline mode must not discover external LLM credentials")
+
+    monkeypatch.setattr(
+        optimizer_module,
+        "create_best_available_caller",
+        unexpected_discovery,
+    )
+    monkeypatch.setattr(
+        rtl_feedback_module,
+        "create_best_available_caller",
+        unexpected_discovery,
+    )
+    loop = ClosureLoop(mode="simulation", work_dir=str(tmp_path / "simulation"))
+
+    assert loop.optimizer._llm_call is None
+    assert loop.rtl_analyzer._llm_call is None
+
+
+def test_simulation_mode_preserves_explicit_llm_caller(tmp_path):
+    optimizer_caller = lambda system_prompt, user_prompt: "{}"
+    rtl_feedback_caller = lambda system_prompt, user_prompt: "{}"
+    loop = ClosureLoop(
+        mode="simulation",
+        llm_call_fn=optimizer_caller,
+        rtl_feedback_llm_call_fn=rtl_feedback_caller,
+        work_dir=str(tmp_path / "simulation"),
+    )
+
+    assert loop.optimizer._llm_call is optimizer_caller
+    assert loop.rtl_analyzer._llm_call is rtl_feedback_caller
 
 
 def test_autonomous_closure():
