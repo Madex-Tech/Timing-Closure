@@ -88,9 +88,9 @@ SHA-256 in the run summary. Existing archived GDS files are never overwritten.
 
 The complete IEEE TCAD formatted GLI-FLOW research paper, publication-quality vector figures, and reproducible empirical evidence exports are located under [`paper/`](paper/README.md).
 
-- **Rendered PDF manuscript**: [`gli_flow_tcad_draft.pdf`](paper/gli_flow_tcad_draft.pdf) (9-page double-column IEEE TCAD draft).
-- **Physical Matrix Evidence**: 36 completed physical place-and-route runs across 3 open-source RTL cores (UART, PicoRV32, and lowRISC Ibex) on the SkyWater 130~nm (`sky130hd`) node at 50~MHz and 100~MHz.
-- **Evidence Datasets**: [`paper/data/`](paper/data/README.md) contains verified timing trajectories, SHA-256 GDSII digests, 84 extracted Semantic Execution Graph (SEG) critical path graphs, and 38 deterministic Constraint Causality Resolver (CCR) candidate rankings.
+- **Rendered PDF manuscript**: [`gli_flow_tcad_draft.pdf`](paper/gli_flow_tcad_draft.pdf) (8-page double-column IEEE TCAD draft).
+- **Physical Matrix Evidence**: 24 completed physical place-and-route points across UART and a prepared lowRISC Ibex subset on the SkyWater 130~nm (`sky130hd`) node at 50~MHz and 100~MHz, comprising a baseline and five physical iterations per case.
+- **Evidence Datasets**: [`paper/data/`](paper/data/README.md) contains verified timing trajectories, SHA-256 GDSII digests, 60 extracted Semantic Execution Graph (SEG) path records, and 31 deterministic Constraint Causality Resolver (CCR) candidate records with 47 scored path edges.
 - **Offline Figure Reproduction**: Run `python paper/render_figures.py` to regenerate all publication figures from the empirical CSV/JSON datasets.
 
 ## Desktop validation scenarios

@@ -6,11 +6,11 @@
 
 The journal experiment plan has UART and Ibex at 50 MHz and 100 MHz. Each case requests a baseline and five fixed physical iterations, for 24 planned points and 20 adjacent comparisons. Other tagged experiment records remain archived but are excluded from the journal export.
 
-The current validated export contains the complete UART cases at both frequencies and the complete Ibex 50 MHz case; the Ibex 100 MHz deterministic rerun is active. The export filters to the four requested UART and Ibex cases. Previous incomplete Ibex observations remain preserved separately in `data/incomplete_physical_points.csv` with summary and report hashes.
+The current validated export contains all four requested cases: UART and Ibex at 50 MHz and 100 MHz. Each case has a baseline and five physical iterations, for 24 validated points and 20 adjacent comparisons. PicoRV32 records are excluded from the journal export. No incomplete physical points remain in the validated matrix.
 
-Offline replay of the completed UART and Ibex cases produces the CCR candidate rows and path edges recorded in `data/`. These heuristic outputs do not establish which change caused a regression. No independently labeled benchmark exists, so top one accuracy, top three accuracy, baseline superiority, confidence intervals, and CCR diagnosis runtime are not available.
+Offline replay produces 31 candidate rows and 47 scored path edges across seven degraded transitions. These heuristic outputs do not establish which change caused a regression. No independently labeled benchmark exists, so top one accuracy, top three accuracy, baseline superiority, confidence intervals, and CCR diagnosis runtime are not available.
 
-One Ibex 50 MHz iteration reports a hold violation. Its selected GDS is iteration 0, which passes the measured timing checks. Each completed case has a selected GDS at iteration 0 with validated size and digest. The study uses one Sky130HD timing corner; signoff remains unverified.
+The selected GDS for each case comes from iteration 0 and passes the measured timing checks. Later Ibex iterations include a hold violation at 50 MHz, two hold violations at 100 MHz, and a setup violation at 100 MHz iteration 5. GDS sizes and digests match their manifests. The study uses one Sky130HD timing corner; signoff remains unverified.
 
 ## Rebuilding the evidence
 

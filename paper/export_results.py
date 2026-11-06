@@ -16,7 +16,9 @@ from typing import Any
 # The journal study is intentionally limited to the two requested designs.
 # Other tagged runs may remain in the experiment directory, but are excluded
 # from this export and its completeness checks.
-DESIGNS = ("uart", "ibex", "picorv32")
+# Journal scope: UART and Ibex only. Archived runs for other designs are not
+# included in the paper export or its completeness checks.
+DESIGNS = ("uart", "ibex")
 EXPECTED = {(design, frequency) for design in DESIGNS for frequency in (50, 100)}
 
 

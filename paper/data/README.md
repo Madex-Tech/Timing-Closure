@@ -1,11 +1,11 @@
 # GLI-FLOW paper evidence export
 
 Run tag: det_v2
-Validated completed matrix cases: 6 of 6
-Physical trajectory points: 36
-SEG reported paths: 84
-CCR ranked candidates after offline replay: 38
-CCR path edges after offline replay: 59
+Validated completed matrix cases: 4 of 4
+Physical trajectory points: 24
+SEG reported paths: 60
+CCR ranked candidates after offline replay: 31
+CCR path edges after offline replay: 47
 Hash checked points in incomplete cases: 0
 
 CCR data were reconstructed from immutable OpenSTA report snapshots with the recorded replay source hashes.

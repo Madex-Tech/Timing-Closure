@@ -26,7 +26,8 @@ COLORS = {
     "breadth": "#E3A43B",
     "precedent": "#8D70B2",
 }
-DESIGNS = ("uart", "ibex", "picorv32")
+# Journal evidence scope: UART and the prepared Ibex subset only.
+DESIGNS = ("uart", "ibex")
 EXPECTED = {(design, frequency) for design in DESIGNS for frequency in (50, 100)}
 
 
@@ -55,8 +56,8 @@ def _timing_trajectories(
     rows: list[dict[str, str]], partial_rows: list[dict[str, str]], output: Path
 ) -> None:
     cases = [(design, frequency) for frequency in (50, 100)
-             for design in ("uart", "ibex", "picorv32")]
-    fig, axes = plt.subplots(2, 3, figsize=(7.2, 3.8), constrained_layout=True)
+             for design in DESIGNS]
+    fig, axes = plt.subplots(2, 2, figsize=(6.4, 3.8), constrained_layout=True)
     for axis, (design, frequency) in zip(axes.flat, cases):
         series = sorted(
             (row for row in rows if row["design"] == design
@@ -112,8 +113,8 @@ def _violation_counts(
     rows: list[dict[str, str]], partial_rows: list[dict[str, str]], output: Path
 ) -> None:
     cases = [(design, frequency) for frequency in (50, 100)
-             for design in ("uart", "ibex", "picorv32")]
-    fig, axes = plt.subplots(2, 3, figsize=(7.2, 3.2), sharey=True, constrained_layout=True)
+             for design in DESIGNS]
+    fig, axes = plt.subplots(2, 2, figsize=(6.4, 3.2), sharey=True, constrained_layout=True)
     all_counts = [
         int(row[key] or 0)
         for row in rows
